@@ -3,7 +3,7 @@ mod error;
 use csv::{Reader as CsvReader, StringRecord};
 use std::process::Command;
 
-use crate::yang::{YangContainer, YangElement, YangLeaf, YangList};
+use crate::yang::{YangContainer, YangElement, YangList};
 
 use self::error::NvidiaSmiError;
 
@@ -139,9 +139,9 @@ fn parse_gpu_overview(record: &StringRecord) -> NvidiaSmiResult<YangElement> {
       "fan_speed",
       get_rec_field(record, 4, "fan.speed")?.parse::<u32>()?.into(),
     ),
-    ("memory", parse_memory(&record)?.into()),
-    ("power", parse_power(&record)?.into()),
-    ("pci_link", parse_pcie_link(&record)?.into()),
+    ("memory", parse_memory(record)?),
+    ("power", parse_power(record)?),
+    ("pci_link", parse_pcie_link(record)?),
   ])))
 }
 
@@ -156,8 +156,7 @@ fn parse_driver_version_and_count(record: &StringRecord) -> NvidiaSmiResult<(Str
 
 pub fn get_gpus_overview() -> Result<YangElement, NvidiaSmiError> {
   let (driver_version, count) = nvidia_smi(DRIVER_VERSION_FIELDS, parse_driver_version_and_count)?
-    .into_iter()
-    .nth(0)
+    .into_iter().next()
     .ok_or(NvidiaSmiError::NoGPU)?;
 
   let gpus = nvidia_smi(STATS_FIELDS, parse_gpu_overview)?;

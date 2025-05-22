@@ -40,7 +40,7 @@ pub struct GNmiImpl {
 }
 
 impl GNmiImpl {
-  fn get_updates_for_path<'a>(elements_after_prefix: &Vec<&YangElement>, path: &'a Path) -> YangResult<Vec<Update>> {
+  fn get_updates_for_path(elements_after_prefix: &Vec<&YangElement>, path: &Path) -> YangResult<Vec<Update>> {
     let mut updates = Vec::<Update>::new();
 
     for element_after_prefix in elements_after_prefix {
