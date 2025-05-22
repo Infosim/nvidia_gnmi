@@ -3,7 +3,7 @@ mod error;
 use csv::{Reader as CsvReader, StringRecord};
 use std::process::Command;
 
-use crate::model::{GPU, GPUsOverview, MemoryStats, PCIeLinkState, Power};
+use crate::yang::{YangContainer, YangElement, YangLeaf, YangList};
 
 use self::error::NvidiaSmiError;
 
@@ -60,56 +60,101 @@ fn get_rec_field<'a>(record: &'a StringRecord, index: usize, name: &'static str)
     .map(|s| s.trim())
 }
 
-fn parse_memory(record: &StringRecord) -> NvidiaSmiResult<MemoryStats> {
-  Ok(MemoryStats {
-    total: get_rec_field(record, 5, "memory.total")?.parse()?,
-    used: get_rec_field(record, 6, "memory.used")?.parse()?,
-    reserved: get_rec_field(record, 6, "memory.used")?.parse()?,
-    free: get_rec_field(record, 8, "memory.free")?.parse()?,
-    utilization: get_rec_field(record, 9, "utilization.memory")?.parse()?,
-    temperature: get_rec_field(record, 10, "temperature.memory")?.parse().ok(),
-  })
+fn parse_memory(record: &StringRecord) -> NvidiaSmiResult<YangElement> {
+  Ok(YangElement::Container(YangContainer::from([
+    (
+      "total",
+      get_rec_field(record, 5, "memory.total")?.parse::<u32>()?.into(),
+    ),
+    ("used", get_rec_field(record, 6, "memory.used")?.parse::<u32>()?.into()),
+    (
+      "reserved",
+      get_rec_field(record, 6, "memory.used")?.parse::<u32>()?.into(),
+    ),
+    ("free", get_rec_field(record, 8, "memory.free")?.parse::<u32>()?.into()),
+    (
+      "utilization",
+      get_rec_field(record, 9, "utilization.memory")?.parse::<u32>()?.into(),
+    ),
+    /*(
+      "temperature",
+      get_rec_field(record, 10, "temperature.memory")?.parse().ok(),
+    ),*/
+  ])))
 }
 
-fn parse_power(record: &StringRecord) -> NvidiaSmiResult<Power> {
-  Ok(Power {
-    current_draw: get_rec_field(record, 11, "power.draw")?.parse()?,
-    limit: get_rec_field(record, 12, "power.limit")?.parse()?,
-  })
+fn parse_power(record: &StringRecord) -> NvidiaSmiResult<YangElement> {
+  Ok(YangElement::Container(YangContainer::from([
+    (
+      "current_draw",
+      get_rec_field(record, 11, "power.draw")?.parse::<f32>()?.into(),
+    ),
+    (
+      "limit",
+      get_rec_field(record, 12, "power.limit")?.parse::<f32>()?.into(),
+    ),
+  ])))
 }
 
-fn parse_pcie_link(record: &StringRecord) -> NvidiaSmiResult<PCIeLinkState> {
-  Ok(PCIeLinkState {
-    current_gen: get_rec_field(record, 13, "pcie.link.gen.current")?.parse()?,
-    max_gen: get_rec_field(record, 14, "pcie.link.gen.current")?.parse()?,
-    current_width: get_rec_field(record, 15, "pcie.link.width.current")?.parse()?,
-    max_width: get_rec_field(record, 16, "pcie.link.width.max")?.parse()?,
-  })
+fn parse_pcie_link(record: &StringRecord) -> NvidiaSmiResult<YangElement> {
+  Ok(YangElement::Container(YangContainer::from([
+    (
+      "current_gen",
+      get_rec_field(record, 13, "pcie.link.gen.current")?
+        .parse::<u32>()?
+        .into(),
+    ),
+    (
+      "max_gen",
+      get_rec_field(record, 14, "pcie.link.gen.current")?
+        .parse::<u32>()?
+        .into(),
+    ),
+    (
+      "current_width",
+      get_rec_field(record, 15, "pcie.link.width.current")?
+        .parse::<u32>()?
+        .into(),
+    ),
+    (
+      "max_width",
+      get_rec_field(record, 16, "pcie.link.width.max")?.parse::<u32>()?.into(),
+    ),
+  ])))
 }
 
-fn parse_gpu_overview(record: &StringRecord) -> NvidiaSmiResult<GPU> {
-  Ok(GPU {
-    pci_bus_id: get_rec_field(record, 0, "pci.bus")?.to_string(),
-    name: get_rec_field(record, 1, "name")?.to_string(),
-    utilization: get_rec_field(record, 2, "utilization.gpu")?.parse()?,
-    temperature: get_rec_field(record, 3, "temperature.gpu")?.parse()?,
-    fan_speed: get_rec_field(record, 4, "fan.speed")?.parse()?,
-    memory: parse_memory(&record)?,
-    power: parse_power(&record)?,
-    pci_link: parse_pcie_link(&record)?,
-  })
+fn parse_gpu_overview(record: &StringRecord) -> NvidiaSmiResult<YangElement> {
+  Ok(YangElement::Container(YangContainer::from([
+    ("pci_bus_id", get_rec_field(record, 0, "pci.bus")?.into()),
+    ("name", get_rec_field(record, 1, "name")?.into()),
+    (
+      "utilization",
+      get_rec_field(record, 2, "utilization.gpu")?.parse::<u32>()?.into(),
+    ),
+    (
+      "temperature",
+      get_rec_field(record, 3, "temperature.gpu")?.parse::<u32>()?.into(),
+    ),
+    (
+      "fan_speed",
+      get_rec_field(record, 4, "fan.speed")?.parse::<u32>()?.into(),
+    ),
+    ("memory", parse_memory(&record)?.into()),
+    ("power", parse_power(&record)?.into()),
+    ("pci_link", parse_pcie_link(&record)?.into()),
+  ])))
 }
 
 const DRIVER_VERSION_FIELDS: &[&str] = &["driver_version", "count"];
 
-fn parse_driver_version_and_count(record: &StringRecord) -> NvidiaSmiResult<(String, u8)> {
+fn parse_driver_version_and_count(record: &StringRecord) -> NvidiaSmiResult<(String, u32)> {
   Ok((
     get_rec_field(record, 0, "driver_version")?.to_string(),
-    get_rec_field(record, 1, "count")?.parse::<u8>()?,
+    get_rec_field(record, 1, "count")?.parse::<u32>()?,
   ))
 }
 
-pub fn get_gpus_overview() -> Result<GPUsOverview, NvidiaSmiError> {
+pub fn get_gpus_overview() -> Result<YangElement, NvidiaSmiError> {
   let (driver_version, count) = nvidia_smi(DRIVER_VERSION_FIELDS, parse_driver_version_and_count)?
     .into_iter()
     .nth(0)
@@ -117,9 +162,16 @@ pub fn get_gpus_overview() -> Result<GPUsOverview, NvidiaSmiError> {
 
   let gpus = nvidia_smi(STATS_FIELDS, parse_gpu_overview)?;
 
-  Ok(GPUsOverview {
-    driver_version,
-    count,
-    gpus,
-  })
+  Ok(YangElement::Container(YangContainer::from([
+    ("driver_version", driver_version.into()),
+    ("count", count.into()),
+    (
+      "gpus",
+      YangElement::List(YangList {
+        key_name: "pci_bus_id",
+        child_name: "gpu",
+        children: gpus,
+      }),
+    ),
+  ])))
 }

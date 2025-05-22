@@ -7,6 +7,7 @@ use crate::gnmi::{
   SetResponse, SubscribeRequest, SubscribeResponse, TypedValue, Update, g_nmi_server::GNmi, typed_value::Value,
 };
 use crate::nvidia_smi::get_gpus_overview;
+use crate::yang::{YangElement, YangResult};
 
 type TonicResult<T> = Result<Response<T>, TonicStatus>;
 
@@ -39,15 +40,11 @@ pub struct GNmiImpl {
 }
 
 impl GNmiImpl {
-  /*
-  fn get_updates_for_path<'a>(
-    elements_after_prefix: &Vec<&YangElement>,
-    path: &'a Path,
-  ) -> Result<Vec<Update>, YangError<'a>> {
+  fn get_updates_for_path<'a>(elements_after_prefix: &Vec<&YangElement>, path: &'a Path) -> YangResult<Vec<Update>> {
     let mut updates = Vec::<Update>::new();
 
     for element_after_prefix in elements_after_prefix {
-      for element_after_path in element_after_prefix.walk_path(&path.elem)? {
+      for element_after_path in element_after_prefix.accept_path(&path.elem)? {
         updates.push(Update {
           val: element_after_path.get_value(),
           path: Some(path.clone()),
@@ -58,7 +55,6 @@ impl GNmiImpl {
 
     Ok(updates)
   }
-  */
 }
 
 #[tonic::async_trait]
@@ -81,33 +77,23 @@ impl GNmi for GNmiImpl {
 
     let gpus_overview = get_gpus_overview().map_err(|err| TonicStatus::from_error(Box::new(err)))?;
 
-    println!("{gpus_overview:#?}");
+    let elements_after_prefix = match maybe_prefix {
+      None => Ok(vec![&gpus_overview]),
+      Some(prefix) => gpus_overview.accept_path(&prefix.elem),
+    }?;
 
-    // TODO: walk prefix...
-
-    /*
-    let yang_model = &self.yang_element.lock().expect("Could not lock mutex!");
-
-    // walk prefix if available
-    let elems_after_prefix = match maybe_prefix {
-      Some(prefix) => yang_model.walk_path(&prefix.elem)?,
-      None => vec![yang_model.deref()],
-    };
-    */
-
-    let timestamp = get_timestamp();
     let mut notifications = Vec::new();
 
-    /*
     for path in paths {
+      let update = GNmiImpl::get_updates_for_path(&elements_after_prefix, path)?;
+
       notifications.push(Notification {
-        timestamp,
+        timestamp: get_timestamp(),
         prefix: maybe_prefix.clone(),
-        update: GNmiImpl::get_updates_for_path(&elems_after_prefix, path)?,
+        update,
         ..Notification::default()
       });
     }
-    */
 
     Ok(Response::new(GetResponse {
       notification: notifications,
@@ -116,53 +102,7 @@ impl GNmi for GNmiImpl {
   }
 
   async fn set(&self, _request: Request<SetRequest>) -> TonicResult<SetResponse> {
-    let SetRequest {
-      prefix: ref maybe_prefix,
-      update: updates,
-      ..
-    } = _request.into_inner();
-
-    /*
-    let yang_model = &mut self.yang_element.lock().expect("Could not lock mutex!");
-
-    let mut elements_after_prefix = match maybe_prefix {
-      Some(prefix) => yang_model.walk_path_mut(&prefix.elem)?,
-      None => vec![yang_model.deref_mut()],
-    };
-    */
-
-    let real_updates = updates
-      .iter()
-      .flat_map(|Update { path, val, .. }| match (path, val) {
-        (Some(path), Some(val)) => Some((path, val)),
-        _ => None,
-      })
-      .collect::<Vec<_>>();
-
-    let mut update_results = Vec::new();
-
-    /*
-    for (path, val) in real_updates {
-      for elem_after_prefix in &mut elements_after_prefix {
-        for elem_after_path in elem_after_prefix.walk_path_mut(&path.elem)? {
-          elem_after_path.set_value(val)?;
-        }
-      }
-
-      update_results.push(UpdateResult {
-        op: Operation::Update.into(),
-        path: Some(path.clone()),
-        ..UpdateResult::default()
-      });
-    }
-    */
-
-    Ok(Response::new(SetResponse {
-      prefix: maybe_prefix.clone(),
-      timestamp: get_timestamp(),
-      response: update_results,
-      ..SetResponse::default()
-    }))
+    Err(TonicStatus::unimplemented("No set operation is supported!"))
   }
 
   type SubscribeStream = std::pin::Pin<Box<dyn Stream<Item = Result<SubscribeResponse, TonicStatus>> + Send>>;
@@ -198,6 +138,6 @@ impl GNmi for GNmiImpl {
 
     Ok(Response::new(stream as Self::SubscribeStream))
     */
-    todo!()
+    Err(TonicStatus::unimplemented("No set operation is supported!"))
   }
 }

@@ -1,6 +1,6 @@
 mod gnmi_impl;
-mod model;
 mod nvidia_smi;
+mod yang;
 
 mod gnmi_ext {
   #![allow(clippy::all)]
