@@ -81,7 +81,9 @@ impl GNmi for GNmiImpl {
 
     let gpus_overview = get_gpus_overview().map_err(|err| TonicStatus::from_error(Box::new(err)))?;
 
-    println!("{gpus_overview:?}");
+    println!("{gpus_overview:#?}");
+
+    // TODO: walk prefix...
 
     /*
     let yang_model = &self.yang_element.lock().expect("Could not lock mutex!");
