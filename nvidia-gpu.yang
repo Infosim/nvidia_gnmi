@@ -1,0 +1,225 @@
+module nvidia-gpu {
+  yang-version 1.1;
+  namespace "http://infosim.net/nvidia-gnmi";
+  prefix nvgpu;
+
+  organization
+    "Infosim GmbH & Co. KG";
+  contact
+    "eyselein@infosim.net";
+  description
+    "A minimal YANG model for NVIDIA GPUs.";
+
+  revision "2025-05-22" {
+    description
+      "Initial minimal model for NVIDIA GPU monitoring.";
+  }
+
+  grouping memory {
+    container memory {
+      config false;
+
+      leaf total {
+        type uint32;
+        units "MB";
+        mandatory true;
+        config false;
+        description
+          "Total GPU memory in megabytes.";
+      }
+
+      leaf used {
+        type uint32;
+        units "MB";
+        mandatory true;
+        config false;
+        description
+          "Used GPU memory in megabytes.";
+      }
+
+      leaf reserved {
+        type uint32;
+        units "MB";
+        mandatory true;
+        config false;
+        description
+          "Reserved GPU memory in megabytes";
+      }
+
+      leaf free {
+        type uint32;
+        units "MB";
+        mandatory true;
+        config false;
+        description
+          "Free GPU memory in megabytes";
+      }
+
+      leaf utilization {
+        type uint8 {
+          range "0..100";
+        }
+        units "percent";
+        mandatory true;
+        config false;
+        description
+          "Current memory utilization in percent";
+      }
+    }
+  }
+
+  grouping pcie_link {
+    container pcie_link {
+      config false;
+
+      container generation {
+        config false;
+
+        leaf current {
+          type uint8 {
+            range "1..5";
+          }
+          mandatory true;
+          config false;
+          description
+            "Current used PCIe link generation";
+        }
+
+        leaf max {
+          type uint8 {
+            range "1..5";
+          }
+          mandatory true;
+          config false;
+          description
+            "Max usable PCIe link generation";
+        }
+      }
+
+      container width {
+        config false;
+
+        leaf current {
+          type uint8 {
+            range "1..16";
+          }
+          mandatory true;
+          config false;
+          description
+            "Current used PCIe link width";
+        }
+
+        leaf max {
+          type uint8 {
+            range "1..16";
+          }
+          mandatory true;
+          config false;
+          description
+            "Max usable PCIe link width";
+        }
+      }
+    }
+  }
+
+  grouping power {
+    container power {
+      config false;
+
+      leaf current_draw {
+        type uint8;
+        mandatory true;
+        config false;
+        description
+          "Current power draw";
+      }
+
+      leaf limit {
+        type uint8;
+        mandatory true;
+        config false;
+        description
+          "Power draw limit";
+      }
+    }
+  }
+
+  container gpus {
+    config false;
+    description
+      "List of NVIDIA GPUs in the system.";
+
+    leaf driver-version {
+      type string;
+      mandatory true;
+      config false;
+      description
+        "Version of the NVIDIA driver.";
+    }
+
+    leaf count {
+      type uint8;
+      mandatory true;
+      config false;
+      description
+        "Count of Nvidia GPUs";
+    }
+
+    list gpu {
+      key "pci_bus_id";
+      config false;
+      description
+        "An individual GPU device.";
+
+      leaf pci_bus_id {
+        type uint8;
+        mandatory true;
+        description
+          "The PCI bus id for this GPU";
+      }
+
+      leaf name {
+        type string;
+        mandatory true;
+        config false;
+        description
+          "Model name of the GPU.";
+      }
+
+      uses memory;
+
+      uses pcie_link;
+
+      uses power;
+
+      leaf utilization {
+        type uint8 {
+          range "0..100";
+        }
+        units "percent";
+        mandatory true;
+        config false;
+        description
+          "Current GPU utilization percentage.";
+      }
+
+      leaf temperature {
+        type uint8;
+        units "Celsius";
+        mandatory true;
+        config false;
+        description
+          "Current GPU temperature";
+      }
+
+      leaf fan-speed {
+        type uint8;
+        units "?";
+        mandatory true;
+        config false;
+        description
+          "Current fan speed";
+      }
+    }
+  }
+}

@@ -1,0 +1,57 @@
+use csv::Error as CsvError;
+use std::{
+  io::Error as IOError,
+  num::{ParseFloatError, ParseIntError},
+};
+
+#[derive(Debug)]
+#[allow(dead_code)]
+pub enum NvidiaSmiError {
+  NoGPU,
+  IO(IOError),
+  Csv(CsvError),
+  CsvFieldMissing(&'static str),
+  ProcessCode,
+  ParseInt(ParseIntError),
+  ParseFloat(ParseFloatError),
+}
+
+impl std::fmt::Display for NvidiaSmiError {
+  fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    todo!()
+  }
+}
+
+impl std::error::Error for NvidiaSmiError {
+  fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+    match self {
+      Self::Csv(err) => Some(err),
+      Self::IO(err) => Some(err),
+      _ => None,
+    }
+  }
+}
+
+impl From<IOError> for NvidiaSmiError {
+  fn from(value: IOError) -> Self {
+    Self::IO(value)
+  }
+}
+
+impl From<CsvError> for NvidiaSmiError {
+  fn from(value: CsvError) -> Self {
+    Self::Csv(value)
+  }
+}
+
+impl From<ParseIntError> for NvidiaSmiError {
+  fn from(value: ParseIntError) -> Self {
+    Self::ParseInt(value)
+  }
+}
+
+impl From<ParseFloatError> for NvidiaSmiError {
+  fn from(value: ParseFloatError) -> Self {
+    Self::ParseFloat(value)
+  }
+}
