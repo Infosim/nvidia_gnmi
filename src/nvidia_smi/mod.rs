@@ -156,7 +156,8 @@ fn parse_driver_version_and_count(record: &StringRecord) -> NvidiaSmiResult<(Str
 
 pub fn get_gpus_overview() -> Result<YangElement, NvidiaSmiError> {
   let (driver_version, count) = nvidia_smi(DRIVER_VERSION_FIELDS, parse_driver_version_and_count)?
-    .into_iter().next()
+    .into_iter()
+    .next()
     .ok_or(NvidiaSmiError::NoGPU)?;
 
   let gpus = nvidia_smi(STATS_FIELDS, parse_gpu_overview)?;

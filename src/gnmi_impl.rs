@@ -4,7 +4,7 @@ use tonic::{Request, Response, Status as TonicStatus, Streaming, codegen::tokio_
 
 use crate::gnmi::{
   CapabilityRequest, CapabilityResponse, Encoding, GetRequest, GetResponse, ModelData, Notification, Path, SetRequest,
-  SetResponse, SubscribeRequest, SubscribeResponse, TypedValue, Update, g_nmi_server::GNmi, typed_value::Value,
+  SetResponse, SubscribeRequest, SubscribeResponse, Update, g_nmi_server::GNmi,
 };
 use crate::nvidia_smi::get_gpus_overview;
 use crate::yang::{YangElement, YangResult};
@@ -18,21 +18,6 @@ fn get_timestamp() -> i64 {
     .as_nanos()
     .try_into()
     .unwrap()
-}
-
-#[deprecated]
-fn make_skr_notification(path: Option<Path>, skr_value: i64) -> Notification {
-  Notification {
-    timestamp: get_timestamp(),
-    update: vec![Update {
-      path,
-      val: Some(TypedValue {
-        value: Some(Value::IntVal(skr_value)),
-      }),
-      ..Update::default()
-    }],
-    ..Notification::default()
-  }
 }
 
 pub struct GNmiImpl {
@@ -75,28 +60,31 @@ impl GNmi for GNmiImpl {
       ..
     } = &request.into_inner();
 
-    let gpus_overview = get_gpus_overview().map_err(|err| TonicStatus::from_error(Box::new(err)))?;
+    let timestamp = get_timestamp();
+
+    let gpus_overview = get_gpus_overview()?;
 
     let elements_after_prefix = match maybe_prefix {
       None => Ok(vec![&gpus_overview]),
       Some(prefix) => gpus_overview.accept_path(&prefix.elem),
     }?;
 
-    let mut notifications = Vec::new();
-
-    for path in paths {
-      let update = GNmiImpl::get_updates_for_path(&elements_after_prefix, path)?;
-
-      notifications.push(Notification {
-        timestamp: get_timestamp(),
+    let notification = paths
+      .iter()
+      .map(|path| GNmiImpl::get_updates_for_path(&elements_after_prefix, path))
+      .collect::<Result<Vec<_>, _>>()
+      .into_iter()
+      .flatten()
+      .map(|update| Notification {
+        timestamp,
         prefix: maybe_prefix.clone(),
         update,
         ..Notification::default()
-      });
-    }
+      })
+      .collect::<Vec<_>>();
 
     Ok(Response::new(GetResponse {
-      notification: notifications,
+      notification,
       ..GetResponse::default()
     }))
   }

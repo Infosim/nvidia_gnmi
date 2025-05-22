@@ -3,6 +3,7 @@ use std::{
   io::Error as IOError,
   num::{ParseFloatError, ParseIntError},
 };
+use tonic::Status as TonicStatus;
 
 #[derive(Debug)]
 #[allow(dead_code)]
@@ -54,5 +55,11 @@ impl From<ParseIntError> for NvidiaSmiError {
 impl From<ParseFloatError> for NvidiaSmiError {
   fn from(value: ParseFloatError) -> Self {
     Self::ParseFloat(value)
+  }
+}
+
+impl From<NvidiaSmiError> for TonicStatus {
+  fn from(value: NvidiaSmiError) -> Self {
+    Self::from_error(Box::new(value))
   }
 }
