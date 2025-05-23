@@ -4,7 +4,7 @@ use csv::{Reader as CsvReader, StringRecord};
 use std::process::Command;
 
 use crate::{
-  model::{GPUOverview, Gpu, Memory, PcieLink, Power},
+  model::{Gpu, GpusOverview, Memory, PcieLink, Power},
   yang::{YangLeaf, YangList},
 };
 
@@ -115,7 +115,7 @@ fn parse_driver_version_and_count(record: &StringRecord) -> NvidiaSmiResult<(Str
   ))
 }
 
-pub fn get_gpus_overview() -> Result<GPUOverview, NvidiaSmiError> {
+pub fn get_gpus_overview() -> Result<GpusOverview, NvidiaSmiError> {
   let (driver_version, count) = nvidia_smi(DRIVER_VERSION_FIELDS, parse_driver_version_and_count)?
     .into_iter()
     .next()
@@ -123,7 +123,7 @@ pub fn get_gpus_overview() -> Result<GPUOverview, NvidiaSmiError> {
 
   let gpus = nvidia_smi(STATS_FIELDS, parse_gpu_overview)?;
 
-  Ok(GPUOverview {
+  Ok(GpusOverview {
     driver_version: YangLeaf(driver_version),
     count: YangLeaf(count),
     gpus: YangList {
