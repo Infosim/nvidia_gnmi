@@ -1,12 +1,12 @@
 use std::collections::HashMap;
 
+use serde_json::Value as JsonValue;
+
+use super::{YangElement, YangError, YangResult, element::YangElementTrait};
 use crate::{
   gnmi::{PathElem, TypedValue},
   yang::YangLeaf,
 };
-
-use super::{YangElement, YangError, YangResult};
-use serde_json::Value as JsonValue;
 
 #[derive(Debug)]
 pub struct YangList {
@@ -72,12 +72,14 @@ impl YangList {
       )
     }
   }
+}
 
-  pub fn get_value(&self) -> Option<TypedValue> {
+impl YangElementTrait for YangList {
+  fn get_value(&self) -> Option<TypedValue> {
     todo!()
   }
 
-  pub fn get_json_value(&self) -> JsonValue {
+  fn get_json_value(&self) -> JsonValue {
     JsonValue::Array(self.children.iter().map(YangElement::get_json_value).collect())
   }
 }

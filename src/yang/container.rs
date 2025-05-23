@@ -3,7 +3,7 @@ use std::collections::HashMap;
 
 use crate::gnmi::{PathElem, TypedValue, typed_value};
 
-use super::{YangElement, YangError, YangResult};
+use super::{YangElement, YangError, YangResult, element::YangElementTrait};
 
 #[derive(Debug)]
 pub struct YangContainer {
@@ -29,8 +29,10 @@ impl YangContainer {
       .ok_or_else(|| YangError::InvalidFieldName(name.to_string()))?
       .accept_path(tail)
   }
+}
 
-  pub fn get_json_value(&self) -> JsonValue {
+impl YangElementTrait for YangContainer {
+  fn get_json_value(&self) -> JsonValue {
     self
       .values
       .iter()
@@ -38,7 +40,7 @@ impl YangContainer {
       .collect()
   }
 
-  pub fn get_value(&self) -> Option<TypedValue> {
+  fn get_value(&self) -> Option<TypedValue> {
     let json_obj = JsonValue::Object(
       self
         .values

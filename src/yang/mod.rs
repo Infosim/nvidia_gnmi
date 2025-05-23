@@ -1,4 +1,5 @@
 mod container;
+mod element;
 mod error;
 mod leaf;
 mod list;
@@ -6,6 +7,7 @@ mod list;
 use serde_json::Value as JsonValue;
 
 pub use self::container::YangContainer;
+use self::element::YangElementTrait;
 pub use self::error::{YangError, YangResult};
 pub use self::leaf::YangLeaf;
 pub use self::list::YangList;
@@ -17,6 +19,7 @@ pub enum YangElement {
   Container(YangContainer),
   Leaf(YangLeaf),
   List(YangList),
+  /* LeafList(YangLeafList) */
 }
 
 impl YangElement {
@@ -43,9 +46,9 @@ impl YangElement {
 
   pub fn get_json_value(&self) -> JsonValue {
     match self {
-      YangElement::Leaf(leaf) => leaf.get_json_value(),
-      YangElement::Container(yang_container) => yang_container.get_json_value(),
+      YangElement::Container(container) => container.get_json_value(),
       YangElement::List(list) => list.get_json_value(),
+      YangElement::Leaf(leaf) => leaf.get_json_value(),
     }
   }
 }
