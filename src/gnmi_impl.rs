@@ -57,6 +57,9 @@ impl GNmi for GNmiImpl {
     let GetRequest {
       prefix: maybe_prefix,
       path: paths,
+      r#type: _,
+      encoding: _,
+      use_models: _,
       ..
     } = &request.into_inner();
 
