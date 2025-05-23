@@ -2,8 +2,9 @@ mod gnmi_impl;
 mod model;
 mod nvidia_smi;
 
-use crate::gnmi_impl::GNmiImpl;
 use yang_model::gnmi::{ModelData, g_nmi_server::GNmiServer};
+
+use crate::gnmi_impl::GNmiImpl;
 
 const PORT: u16 = 57400;
 
@@ -17,10 +18,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }],
   });
 
-  tonic::transport::Server::builder()
-    .add_service(server)
-    .serve(([0, 0, 0, 0], PORT).into())
-    .await?;
+  tonic::transport::Server::builder().add_service(server).serve(([0, 0, 0, 0], PORT).into()).await?;
 
   Ok(())
 }

@@ -1,7 +1,8 @@
 mod error;
 
-use csv::{Reader as CsvReader, StringRecord};
 use std::process::Command;
+
+use csv::{Reader as CsvReader, StringRecord};
 use yang_model::{YangLeaf, YangList};
 
 use self::error::NvidiaSmiError;
@@ -10,12 +11,9 @@ use crate::model::{Gpu, GpusOverview, Memory, PcieLink, Power};
 pub type NvidiaSmiResult<T> = Result<T, NvidiaSmiError>;
 
 fn nvidia_smi<T, F>(fields: &[&str], read: F) -> NvidiaSmiResult<Vec<T>>
-where
-  F: Fn(&StringRecord) -> NvidiaSmiResult<T>,
-{
-  let output = Command::new("nvidia-smi")
-    .args(["--query-gpu", &fields.join(","), "--format", "csv,nounits"])
-    .output()?;
+where F: Fn(&StringRecord) -> NvidiaSmiResult<T> {
+  let output =
+    Command::new("nvidia-smi").args(["--query-gpu", &fields.join(","), "--format", "csv,nounits"]).output()?;
 
   if !output.status.success() {
     return Err(NvidiaSmiError::ProcessCode);
@@ -54,10 +52,7 @@ const STATS_FIELDS: &[&str] = &[
 ];
 
 fn get_rec_field<'a>(record: &'a StringRecord, index: usize, name: &'static str) -> NvidiaSmiResult<&'a str> {
-  record
-    .get(index)
-    .ok_or(NvidiaSmiError::CsvFieldMissing(name))
-    .map(|s| s.trim())
+  record.get(index).ok_or(NvidiaSmiError::CsvFieldMissing(name)).map(|s| s.trim())
 }
 
 fn parse_memory(record: &StringRecord) -> NvidiaSmiResult<Memory> {
@@ -106,10 +101,7 @@ fn parse_gpu_overview(record: &StringRecord) -> NvidiaSmiResult<Gpu> {
 const DRIVER_VERSION_FIELDS: &[&str] = &["driver_version", "count"];
 
 fn parse_driver_version_and_count(record: &StringRecord) -> NvidiaSmiResult<(String, u8)> {
-  Ok((
-    get_rec_field(record, 0, "driver_version")?.to_string(),
-    get_rec_field(record, 1, "count")?.parse::<u8>()?,
-  ))
+  Ok((get_rec_field(record, 0, "driver_version")?.to_string(), get_rec_field(record, 1, "count")?.parse::<u8>()?))
 }
 
 pub fn get_gpus_overview() -> Result<GpusOverview, NvidiaSmiError> {
@@ -123,10 +115,6 @@ pub fn get_gpus_overview() -> Result<GpusOverview, NvidiaSmiError> {
   Ok(GpusOverview {
     driver_version: YangLeaf(driver_version),
     count: YangLeaf(count),
-    gpus: YangList {
-      key_name: "pci_bus_id",
-      child_name: "gpu",
-      children: gpus,
-    },
+    gpus: YangList { key_name: "pci_bus_id", child_name: "gpu", children: gpus },
   })
 }

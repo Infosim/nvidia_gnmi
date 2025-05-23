@@ -14,12 +14,7 @@ use crate::nvidia_smi::get_gpus_overview;
 type TonicResult<T> = Result<Response<T>, TonicStatus>;
 
 fn get_timestamp() -> i64 {
-  SystemTime::now()
-    .duration_since(SystemTime::UNIX_EPOCH)
-    .unwrap()
-    .as_nanos()
-    .try_into()
-    .unwrap()
+  SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap().as_nanos().try_into().unwrap()
 }
 
 pub struct GNmiImpl {
@@ -32,11 +27,7 @@ impl GNmiImpl {
 
     for element_after_prefix in elements_after_prefix {
       for element_after_path in element_after_prefix.accept_path(&path.elem)? {
-        updates.push(Update {
-          val: element_after_path.get_value(),
-          path: Some(path.clone()),
-          ..Update::default()
-        })
+        updates.push(Update { val: element_after_path.get_value(), path: Some(path.clone()), ..Update::default() })
       }
     }
 
@@ -56,14 +47,8 @@ impl GNmi for GNmiImpl {
   }
 
   async fn get(&self, request: Request<GetRequest>) -> TonicResult<GetResponse> {
-    let GetRequest {
-      prefix: maybe_prefix,
-      path: paths,
-      r#type: _,
-      encoding: _,
-      use_models: _,
-      ..
-    } = &request.into_inner();
+    let GetRequest { prefix: maybe_prefix, path: paths, r#type: _, encoding: _, use_models: _, .. } =
+      &request.into_inner();
 
     let timestamp = get_timestamp();
 
@@ -80,18 +65,10 @@ impl GNmi for GNmiImpl {
       .collect::<Result<Vec<_>, _>>()
       .into_iter()
       .flatten()
-      .map(|update| Notification {
-        timestamp,
-        prefix: maybe_prefix.clone(),
-        update,
-        ..Notification::default()
-      })
+      .map(|update| Notification { timestamp, prefix: maybe_prefix.clone(), update, ..Notification::default() })
       .collect::<Vec<_>>();
 
-    Ok(Response::new(GetResponse {
-      notification,
-      ..GetResponse::default()
-    }))
+    Ok(Response::new(GetResponse { notification, ..GetResponse::default() }))
   }
 
   async fn set(&self, _request: Request<SetRequest>) -> TonicResult<SetResponse> {

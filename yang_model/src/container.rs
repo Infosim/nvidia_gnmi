@@ -10,9 +10,7 @@ pub trait YangContainer {
 }
 
 impl<T: YangContainer + Debug> YangElement for T {
-  fn as_dyn(&self) -> &dyn YangElement {
-    self
-  }
+  fn as_dyn(&self) -> &dyn YangElement { self }
 
   fn walk_path<'a>(
     &'a self,
@@ -20,27 +18,18 @@ impl<T: YangContainer + Debug> YangElement for T {
     _key: &HashMap<String, String>,
     tail: &[PathElem],
   ) -> YangResult<Vec<&'a dyn YangElement>> {
-    self
-      .get_value(name)
-      .ok_or_else(|| YangError::InvalidFieldName(name.to_string()))?
-      .accept_path(tail)
+    self.get_value(name).ok_or_else(|| YangError::InvalidFieldName(name.to_string()))?.accept_path(tail)
   }
 
   fn get_value(&self) -> Option<TypedValue> {
     let json_obj = self.get_json_value();
 
     Some(TypedValue {
-      value: Some(typed_value::Value::JsonVal(
-        serde_json::to_string(&json_obj).unwrap().into_bytes(),
-      )),
+      value: Some(typed_value::Value::JsonVal(serde_json::to_string(&json_obj).unwrap().into_bytes())),
     })
   }
 
   fn get_json_value(&self) -> serde_json::Value {
-    self
-      .all_values()
-      .iter()
-      .map(|(key, value)| (key.to_string(), value.get_json_value()))
-      .collect()
+    self.all_values().iter().map(|(key, value)| (key.to_string(), value.get_json_value())).collect()
   }
 }

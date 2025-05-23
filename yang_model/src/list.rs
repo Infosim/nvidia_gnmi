@@ -1,5 +1,6 @@
-use serde_json::Value as JsonValue;
 use std::fmt::Debug;
+
+use serde_json::Value as JsonValue;
 
 use super::{YangContainer, YangElement, YangError, YangResult};
 
@@ -22,9 +23,7 @@ impl<T: YangContainer> YangList<T> {
 }
 
 impl<T: YangContainer + Debug> YangElement for YangList<T> {
-  fn as_dyn(&self) -> &dyn YangElement {
-    self
-  }
+  fn as_dyn(&self) -> &dyn YangElement { self }
 
   fn walk_path<'a>(
     &'a self,
@@ -62,6 +61,7 @@ impl<T: YangContainer + Debug> YangElement for YangList<T> {
   }
 
   fn get_value(&self) -> Option<crate::gnmi::TypedValue> {
+    // FIXME: should have returned *all* children in calling method
     todo!()
   }
 
