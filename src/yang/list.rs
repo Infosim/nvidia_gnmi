@@ -1,20 +1,18 @@
-use std::collections::HashMap;
-
 use serde_json::Value as JsonValue;
+use std::fmt::Debug;
 
-use super::{YangContainer, YangError, YangResult, element::YangElement};
-use crate::gnmi::{PathElem, TypedValue};
+use super::{YangContainer, YangElement, YangError, YangResult};
 
 #[derive(Debug)]
-pub struct YangList {
+pub struct YangList<T: YangContainer> {
   pub key_name: &'static str,
   pub child_name: &'static str,
-  pub children: Vec<YangContainer>,
+  pub children: Vec<T>,
 }
 
-impl YangList {
-  fn check_list_child_key(&self, container: &YangContainer, key_value: &str) -> bool {
-    let Some(child_value) = container.values.get(self.key_name) else {
+impl<T: YangContainer> YangList<T> {
+  fn check_list_child_key(&self, container: &T, key_value: &str) -> bool {
+    let Some(child_value) = container.get_value(self.key_name) else {
       eprintln!("YangList key of child isn't defined!");
       return false;
     };
@@ -23,7 +21,7 @@ impl YangList {
   }
 }
 
-impl YangElement for YangList {
+impl<T: YangContainer + Debug> YangElement for YangList<T> {
   fn as_dyn(&self) -> &dyn YangElement {
     self
   }
@@ -31,9 +29,9 @@ impl YangElement for YangList {
   fn walk_path<'a>(
     &'a self,
     name: &str,
-    key: &HashMap<String, String>,
-    tail: &[PathElem],
-  ) -> YangResult<Vec<&'a dyn YangElement>> {
+    key: &std::collections::HashMap<String, String>,
+    tail: &[crate::gnmi::PathElem],
+  ) -> super::YangResult<Vec<&'a dyn YangElement>> {
     if name != self.child_name {
       return Err(YangError::InvalidListChildName);
     }
@@ -63,11 +61,11 @@ impl YangElement for YangList {
     }
   }
 
-  fn get_value(&self) -> Option<TypedValue> {
+  fn get_value(&self) -> Option<crate::gnmi::TypedValue> {
     todo!()
   }
 
-  fn get_json_value(&self) -> JsonValue {
+  fn get_json_value(&self) -> serde_json::Value {
     JsonValue::Array(self.children.iter().map(YangElement::get_json_value).collect())
   }
 }

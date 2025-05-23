@@ -1,4 +1,5 @@
 mod gnmi_impl;
+mod model;
 mod nvidia_smi;
 mod yang;
 
