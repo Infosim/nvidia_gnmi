@@ -2,13 +2,10 @@ mod error;
 
 use csv::{Reader as CsvReader, StringRecord};
 use std::process::Command;
-
-use crate::{
-  model::{Gpu, GpusOverview, Memory, PcieLink, Power},
-  yang::{YangLeaf, YangList},
-};
+use yang_model::{YangLeaf, YangList};
 
 use self::error::NvidiaSmiError;
+use crate::model::{Gpu, GpusOverview, Memory, PcieLink, Power};
 
 pub type NvidiaSmiResult<T> = Result<T, NvidiaSmiError>;
 

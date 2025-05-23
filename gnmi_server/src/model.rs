@@ -1,6 +1,4 @@
-use yang_macros::YangContainer;
-
-use crate::yang::{YangContainer, YangLeaf, YangList};
+use yang_model::{YangContainer, YangLeaf, YangList};
 
 #[derive(Debug, YangContainer)]
 pub struct Memory {

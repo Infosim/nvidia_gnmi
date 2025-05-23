@@ -1,8 +1,9 @@
 mod gnmi_impl;
 mod model;
 mod nvidia_smi;
-mod yang;
+// mod yang;
 
+/*
 mod gnmi_ext {
   #![allow(clippy::all)]
   tonic::include_proto!("gnmi_ext");
@@ -12,9 +13,10 @@ mod gnmi {
   #![allow(clippy::all)]
   tonic::include_proto!("gnmi");
 }
+  */
 
-use crate::gnmi::{ModelData, g_nmi_server::GNmiServer};
 use crate::gnmi_impl::GNmiImpl;
+use yang_model::gnmi::{ModelData, g_nmi_server::GNmiServer};
 
 const PORT: u16 = 57400;
 

@@ -1,0 +1,25 @@
+mod container;
+mod element;
+mod error;
+mod leaf;
+mod list;
+
+mod gnmi_ext {
+  #![allow(clippy::all)]
+  tonic::include_proto!("gnmi_ext");
+}
+
+pub mod gnmi {
+  #![allow(clippy::all)]
+  tonic::include_proto!("gnmi");
+}
+
+pub use self::{
+  container::YangContainer,
+  element::YangElement,
+  error::{YangError, YangResult},
+  leaf::YangLeaf,
+  list::YangList,
+};
+
+pub use yang_macros::YangContainer;

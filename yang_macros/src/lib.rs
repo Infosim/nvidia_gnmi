@@ -37,14 +37,14 @@ pub fn derive_yang_container(input: TokenStream) -> TokenStream {
 
   let expanded = quote! {
       impl YangContainer for #struct_name {
-          fn get_value(&self, name: &str) -> Option<&dyn crate::yang::YangElement> {
+          fn get_value(&self, name: &str) -> Option<&dyn yang_model::YangElement> {
               match name {
                   #(#match_arms)*
                   _ => None,
               }
           }
 
-          fn all_values(&self) -> Vec<(&'static str, &dyn crate::yang::YangElement)> {
+          fn all_values(&self) -> Vec<(&'static str, &dyn yang_model::YangElement)> {
               vec![
                   #(#all_fields),*
               ]

@@ -1,13 +1,15 @@
 use std::time::SystemTime;
 
 use tonic::{Request, Response, Status as TonicStatus, Streaming, codegen::tokio_stream::Stream};
-
-use crate::gnmi::{
-  CapabilityRequest, CapabilityResponse, Encoding, GetRequest, GetResponse, ModelData, Notification, Path, SetRequest,
-  SetResponse, SubscribeRequest, SubscribeResponse, Update, g_nmi_server::GNmi,
+use yang_model::{
+  YangElement, YangResult,
+  gnmi::{
+    CapabilityRequest, CapabilityResponse, Encoding, GetRequest, GetResponse, ModelData, Notification, Path,
+    SetRequest, SetResponse, SubscribeRequest, SubscribeResponse, Update, g_nmi_server::GNmi,
+  },
 };
+
 use crate::nvidia_smi::get_gpus_overview;
-use crate::yang::{YangElement, YangResult};
 
 type TonicResult<T> = Result<Response<T>, TonicStatus>;
 

@@ -487,7 +487,7 @@ dependencies = [
  "tokio-stream",
  "tonic",
  "tonic-build",
- "yang_macros",
+ "yang_model",
 ]
 
 [[package]]
@@ -1067,4 +1067,16 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn",
+]
+
+[[package]]
+name = "yang_model"
+version = "0.1.0"
+dependencies = [
+ "prost",
+ "prost-types",
+ "serde_json",
+ "tonic",
+ "tonic-build",
+ "yang_macros",
 ]
