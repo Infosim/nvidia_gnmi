@@ -38,21 +38,31 @@ impl std::error::Error for NvidiaSmiError {
 }
 
 impl From<IOError> for NvidiaSmiError {
-  fn from(value: IOError) -> Self { Self::IO(value) }
+  fn from(value: IOError) -> Self {
+    Self::IO(value)
+  }
 }
 
 impl From<CsvError> for NvidiaSmiError {
-  fn from(value: CsvError) -> Self { Self::Csv(value) }
+  fn from(value: CsvError) -> Self {
+    Self::Csv(value)
+  }
 }
 
 impl From<ParseIntError> for NvidiaSmiError {
-  fn from(value: ParseIntError) -> Self { Self::ParseInt(value) }
+  fn from(value: ParseIntError) -> Self {
+    Self::ParseInt(value)
+  }
 }
 
 impl From<ParseFloatError> for NvidiaSmiError {
-  fn from(value: ParseFloatError) -> Self { Self::ParseFloat(value) }
+  fn from(value: ParseFloatError) -> Self {
+    Self::ParseFloat(value)
+  }
 }
 
 impl From<NvidiaSmiError> for TonicStatus {
-  fn from(value: NvidiaSmiError) -> Self { Self::from_error(Box::new(value)) }
+  fn from(value: NvidiaSmiError) -> Self {
+    Self::from_error(Box::new(value))
+  }
 }

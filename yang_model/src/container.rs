@@ -10,7 +10,9 @@ pub trait YangContainer {
 }
 
 impl<T: YangContainer + Debug> YangElement for T {
-  fn as_dyn(&self) -> &dyn YangElement { self }
+  fn as_dyn(&self) -> &dyn YangElement {
+    self
+  }
 
   fn walk_path<'a>(
     &'a self,

@@ -11,7 +11,9 @@ use crate::model::{Gpu, GpusOverview, Memory, PcieLink, Power};
 pub type NvidiaSmiResult<T> = Result<T, NvidiaSmiError>;
 
 fn nvidia_smi<T, F>(fields: &[&str], read: F) -> NvidiaSmiResult<Vec<T>>
-where F: Fn(&StringRecord) -> NvidiaSmiResult<T> {
+where
+  F: Fn(&StringRecord) -> NvidiaSmiResult<T>,
+{
   let output =
     Command::new("nvidia-smi").args(["--query-gpu", &fields.join(","), "--format", "csv,nounits"]).output()?;
 
