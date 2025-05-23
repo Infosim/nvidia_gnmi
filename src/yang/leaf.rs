@@ -81,3 +81,24 @@ impl YangElement for YangLeaf {
     }
   }
 }
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn test_check_list_key() {
+    assert!(YangLeaf::Boolean(false).check_list_key("asdf") == false);
+    assert!(YangLeaf::Boolean(true).check_list_key("asdf") == false);
+
+    assert!(YangLeaf::Int(1).check_list_key("asdf") == false);
+    assert!(YangLeaf::UInt(1).check_list_key("asdf") == false);
+
+    assert!(YangLeaf::Double(1.0).check_list_key("asdf") == false);
+
+    assert!(YangLeaf::String("asdf".to_string()).check_list_key("asdf"));
+    assert!(YangLeaf::String("1234".to_string()).check_list_key("asdf") == false);
+
+    // panic!("TODO!");
+  }
+}
