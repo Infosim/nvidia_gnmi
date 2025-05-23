@@ -1,5 +1,3 @@
-use tonic::Status as TonicStatus;
-
 #[derive(Debug)]
 pub enum YangError {
   EmptyPathExpected,
@@ -9,9 +7,9 @@ pub enum YangError {
 
 pub type YangResult<T> = Result<T, YangError>;
 
-impl From<YangError> for TonicStatus {
+impl From<YangError> for tonic::Status {
   fn from(value: YangError) -> Self {
     eprintln!("Internal yang error: {value:?}");
-    TonicStatus::internal("Internal error!")
+    tonic::Status::internal("Internal error!")
   }
 }

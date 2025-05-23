@@ -30,6 +30,8 @@ impl std::error::Error for NvidiaSmiError {
     match self {
       Self::Csv(err) => Some(err),
       Self::IO(err) => Some(err),
+      Self::ParseInt(err) => Some(err),
+      Self::ParseFloat(err) => Some(err),
       _ => None,
     }
   }
