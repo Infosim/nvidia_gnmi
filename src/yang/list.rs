@@ -19,19 +19,7 @@ impl YangList {
       return false;
     };
 
-    child_value.check_list_key(key_value) /* ;
-    
-
-    let YangElement::Leaf(leaf) = child_value else {
-    eprintln!("YangList key of child should be a leaf!");
-    return false;
-    };
-
-    match leaf {
-    YangLeaf::String(current_value) => current_value == key_value,
-    _ => false,
-    }
-     */
+    child_value.check_list_key(key_value)
   }
 }
 

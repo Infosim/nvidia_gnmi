@@ -2,9 +2,8 @@ use std::{collections::HashMap, fmt::Debug};
 
 use serde_json::Value as JsonValue;
 
-use crate::gnmi::{PathElem, TypedValue};
-
 use super::YangResult;
+use crate::gnmi::{PathElem, TypedValue};
 
 pub trait YangElement: Debug {
   /// Needed for technical constraints, just return self...
