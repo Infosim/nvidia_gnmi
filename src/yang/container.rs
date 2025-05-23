@@ -3,35 +3,39 @@ use std::collections::HashMap;
 
 use crate::gnmi::{PathElem, TypedValue, typed_value};
 
-use super::{YangElement, YangError, YangResult, element::YangElementTrait};
+use super::{YangError, YangResult, element::YangElement};
 
 #[derive(Debug)]
 pub struct YangContainer {
-  pub values: HashMap<&'static str, YangElement>,
+  pub values: HashMap<&'static str, Box<dyn YangElement>>,
 }
 
 impl YangContainer {
-  pub fn from<const N: usize>(values: [(&'static str, YangElement); N]) -> Self {
+  pub fn from<const N: usize>(values: [(&'static str, Box<dyn YangElement>); N]) -> Self {
     Self {
       values: HashMap::from(values),
     }
   }
+}
 
-  pub fn walk_path(
-    &self,
+impl YangElement for YangContainer {
+  fn as_dyn(&self) -> &dyn YangElement {
+    self
+  }
+
+  fn walk_path<'a>(
+    &'a self,
     name: &str,
     _key: &HashMap<String, String>,
     tail: &[PathElem],
-  ) -> YangResult<Vec<&YangElement>> {
+  ) -> YangResult<Vec<&'a dyn YangElement>> {
     self
       .values
       .get(name as &str)
       .ok_or_else(|| YangError::InvalidFieldName(name.to_string()))?
       .accept_path(tail)
   }
-}
 
-impl YangElementTrait for YangContainer {
   fn get_json_value(&self) -> JsonValue {
     self
       .values

@@ -2,48 +2,50 @@ use std::collections::HashMap;
 
 use serde_json::Value as JsonValue;
 
-use super::{YangElement, YangError, YangResult, element::YangElementTrait};
-use crate::{
-  gnmi::{PathElem, TypedValue},
-  yang::YangLeaf,
-};
+use super::{YangContainer, YangError, YangResult, element::YangElement};
+use crate::gnmi::{PathElem, TypedValue};
 
 #[derive(Debug)]
 pub struct YangList {
   pub key_name: &'static str,
   pub child_name: &'static str,
-  pub children: Vec<YangElement>,
+  pub children: Vec<YangContainer>,
 }
 
 impl YangList {
-  fn check_list_child_key(&self, child: &YangElement, key_value: &str) -> bool {
-    let YangElement::Container(container) = child else {
-      eprintln!("YangList child should be a container!");
-      return false;
-    };
-
+  fn check_list_child_key(&self, container: &YangContainer, key_value: &str) -> bool {
     let Some(child_value) = container.values.get(self.key_name) else {
       eprintln!("YangList key of child isn't defined!");
       return false;
     };
 
+    child_value.check_list_key(key_value) /* ;
+    
+
     let YangElement::Leaf(leaf) = child_value else {
-      eprintln!("YangList key of child should be a leaf!");
-      return false;
+    eprintln!("YangList key of child should be a leaf!");
+    return false;
     };
 
     match leaf {
-      YangLeaf::String(current_value) => current_value == key_value,
-      _ => false,
+    YangLeaf::String(current_value) => current_value == key_value,
+    _ => false,
     }
+     */
+  }
+}
+
+impl YangElement for YangList {
+  fn as_dyn(&self) -> &dyn YangElement {
+    self
   }
 
-  pub fn walk_path(
-    &self,
+  fn walk_path<'a>(
+    &'a self,
     name: &str,
     key: &HashMap<String, String>,
     tail: &[PathElem],
-  ) -> YangResult<Vec<&YangElement>> {
+  ) -> YangResult<Vec<&'a dyn YangElement>> {
     if name != self.child_name {
       return Err(YangError::InvalidListChildName);
     }
@@ -64,7 +66,7 @@ impl YangList {
         self
           .children
           .iter()
-          .map(|child| -> YangResult<Vec<&YangElement>> { child.accept_path(tail) })
+          .map(|child| -> YangResult<Vec<&dyn YangElement>> { child.accept_path(tail) })
           .collect::<Result<Vec<_>, _>>()?
           .into_iter()
           .flatten()
@@ -72,9 +74,7 @@ impl YangList {
       )
     }
   }
-}
 
-impl YangElementTrait for YangList {
   fn get_value(&self) -> Option<TypedValue> {
     todo!()
   }

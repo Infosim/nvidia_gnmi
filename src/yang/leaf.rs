@@ -1,9 +1,12 @@
+use std::collections::HashMap;
+
 use serde_json::Value as JsonValue;
 
-use super::element::YangElementTrait;
-use crate::gnmi::{TypedValue, typed_value::Value as TypedVal};
+use super::{YangResult, element::YangElement};
+use crate::gnmi::{PathElem, TypedValue, typed_value::Value as TypedVal};
 
 #[derive(Debug)]
+#[allow(dead_code)]
 pub enum YangLeaf {
   Boolean(bool),
   Int(i64),
@@ -13,7 +16,41 @@ pub enum YangLeaf {
   Option(Option<Box<YangLeaf>>),
 }
 
-impl YangElementTrait for YangLeaf {
+impl YangLeaf {
+  pub fn uint_box(value: u32) -> Box<Self> {
+    Box::new(Self::UInt(value.into()))
+  }
+
+  pub fn double_box(value: f32) -> Box<Self> {
+    Box::new(Self::Double(value.into()))
+  }
+
+  pub fn str_box(value: &str) -> Box<Self> {
+    Box::new(Self::String(value.to_string()))
+  }
+}
+
+impl YangElement for YangLeaf {
+  fn as_dyn(&self) -> &dyn YangElement {
+    self
+  }
+
+  fn check_list_key(&self, key_value: &str) -> bool {
+    match self {
+      Self::String(value) => value == key_value,
+      _ => false,
+    }
+  }
+
+  fn walk_path<'a>(
+    &'a self,
+    _name: &str,
+    _key: &HashMap<String, String>,
+    _tail: &[PathElem],
+  ) -> YangResult<Vec<&'a dyn YangElement>> {
+    todo!()
+  }
+
   fn get_value(&self) -> Option<TypedValue> {
     let value = match self {
       Self::Boolean(value) => Some(TypedVal::BoolVal(*value)),
