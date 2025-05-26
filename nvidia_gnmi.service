@@ -1,0 +1,10 @@
+[Unit]
+Description=Nvidia GNMI Server
+
+[Service]
+ExecStart=nvidia_gnmi_server
+Restart=on-failure
+User=gpu
+
+[Install]
+WantedBy=default.target

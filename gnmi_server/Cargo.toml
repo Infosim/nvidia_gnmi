@@ -1,5 +1,5 @@
 [package]
-name = "nvidia_gnmi"
+name = "nvidia_gnmi_server"
 version = "0.1.0"
 edition = "2024"
 
