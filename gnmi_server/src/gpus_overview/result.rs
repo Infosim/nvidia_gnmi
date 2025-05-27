@@ -1,10 +1,12 @@
+use log::error;
 use std::{
   io::Error as IOError,
   num::{ParseFloatError, ParseIntError},
 };
 
 use csv::Error as CsvError;
-use tonic::Status as TonicStatus;
+
+pub type NvidiaSmiResult<T> = Result<T, NvidiaSmiError>;
 
 #[derive(Debug)]
 #[allow(dead_code)]
@@ -61,8 +63,9 @@ impl From<ParseFloatError> for NvidiaSmiError {
   }
 }
 
-impl From<NvidiaSmiError> for TonicStatus {
+impl From<NvidiaSmiError> for tonic::Status {
   fn from(value: NvidiaSmiError) -> Self {
+    error!(value:err; "Error while querying nvidia-smi");
     Self::from_error(Box::new(value))
   }
 }

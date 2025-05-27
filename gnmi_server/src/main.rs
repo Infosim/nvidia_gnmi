@@ -1,9 +1,10 @@
 mod gnmi_impl;
+mod gpus_overview;
 mod model;
-mod nvidia_smi;
 
 use clap::Parser;
-use tonic::{Request, Status, service::Interceptor, transport::Server};
+use log::{error, warn};
+use tonic::{Request, Status, metadata::errors::ToStrError, service::Interceptor, transport::Server};
 use yang_model::gnmi::{ModelData, g_nmi_server::GNmiServer};
 
 use crate::gnmi_impl::GNmiImpl;
@@ -25,6 +26,11 @@ struct LoginInterceptor {
   password: String,
 }
 
+fn on_to_str_error(err: ToStrError) -> Status {
+  error!(err:err; "Error while reading login data");
+  Status::permission_denied("Login incorrect.")
+}
+
 impl Interceptor for LoginInterceptor {
   fn call(&mut self, request: Request<()>) -> Result<Request<()>, Status> {
     let provided_username = request
@@ -32,18 +38,19 @@ impl Interceptor for LoginInterceptor {
       .get("username")
       .ok_or_else(|| Status::permission_denied("Login incorrect."))?
       .to_str()
-      .map_err(|_err| Status::permission_denied("Login incorrect"))?;
+      .map_err(on_to_str_error)?;
 
     let provided_password = request
       .metadata()
       .get("password")
       .ok_or_else(|| Status::permission_denied("Login incorrect."))?
       .to_str()
-      .map_err(|_err| Status::permission_denied("Login incorrect."))?;
+      .map_err(on_to_str_error)?;
 
-    if provided_username == &self.username && provided_password == self.password {
+    if provided_username == self.username && provided_password == self.password {
       Ok(request)
     } else {
+      warn!("Invalid login for user {provided_username}");
       Err(Status::permission_denied("Login incorrect."))
     }
   }
@@ -51,6 +58,8 @@ impl Interceptor for LoginInterceptor {
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+  env_logger::init();
+
   let CliArgs { username, password } = CliArgs::parse();
 
   let supported_models = vec![ModelData {

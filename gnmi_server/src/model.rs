@@ -9,10 +9,32 @@ pub struct Memory {
   pub utilization: YangLeaf<u8>,
 }
 
+#[cfg(feature = "fake")]
+impl Memory {
+  pub fn rtx_4000_ada() -> Self {
+    Self { free: 20149.into(), reserved: 4.into(), total: 20475.into(), used: 4.into(), utilization: 0.into() }
+  }
+
+  pub fn rtx_4090() -> Self {
+    Self { free: 24210.into(), reserved: 3.into(), total: 24564.into(), used: 3.into(), utilization: 0.into() }
+  }
+}
+
 #[derive(Debug, YangContainer)]
 pub struct Power {
   pub current_draw: YangLeaf<f64>,
-  pub limit: YangLeaf<f64>,
+  pub limit: YangLeaf<u32>,
+}
+
+#[cfg(feature = "fake")]
+impl Power {
+  pub fn rtx_4000_ada(current_draw: f64) -> Self {
+    Self { current_draw: current_draw.into(), limit: 130.into() }
+  }
+
+  pub fn rtx_4090(current_draw: f64) -> Self {
+    Self { current_draw: current_draw.into(), limit: 480.into() }
+  }
 }
 
 #[derive(Debug, YangContainer)]
@@ -21,6 +43,13 @@ pub struct PcieLink {
   pub max_gen: YangLeaf<u8>,
   pub current_width: YangLeaf<u8>,
   pub max_width: YangLeaf<u8>,
+}
+
+#[cfg(feature = "fake")]
+impl Default for PcieLink {
+  fn default() -> Self {
+    Self { current_gen: 1.into(), max_gen: 4.into(), current_width: 4.into(), max_width: 16.into() }
+  }
 }
 
 #[derive(Debug, YangContainer)]

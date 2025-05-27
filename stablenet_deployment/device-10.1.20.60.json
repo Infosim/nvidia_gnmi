@@ -1,0 +1,20 @@
+{
+  "ip": "10.1.20.60",
+  "port": 57400,
+  "vendor": "Infosim",
+  "os": {
+    "name": "Test OS",
+    "version": "1.1.1"
+  },
+  "credentials": {
+    "username": "infosim",
+    "password": "StableNet!"
+  },
+  "properties": [
+    {
+      "key": "encoding",
+      "value": "json"
+    }
+  ],
+  "measurements": ["GPU Monitoring"]
+}

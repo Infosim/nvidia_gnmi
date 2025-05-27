@@ -1,0 +1,67 @@
+{
+  "name": "Nvidia GPU GNMI Monitoring",
+  "version": 1,
+  "lifecycle": "testing",
+  "type": "telegraf",
+  "description": "",
+  "target": "Infosim Nvidia GPU GNMI Monitoring Server",
+  "vendor": "Infosim",
+  "os": [
+    {
+      "name": "Test OS",
+      "exact_version": "1.1.1"
+    }
+  ],
+  "sources": [
+    {
+      "name": "nvidia-gnmi",
+      "element-key": "$['gpus']['gpu']['pci_bus_id']",
+      "properties": [
+        {
+          "key": "origin",
+          "value": ""
+        },
+        {
+          "key": "path",
+          "value": "/qkd-link"
+        }
+      ]
+    }
+  ],
+  "vendor-properties": [
+    {
+      "key": "measurement_interval",
+      "value": "30 sec"
+    }
+  ],
+  "measurement": {
+    "key-device": "",
+    "key-x": "KMS",
+    "key-y": "Test",
+    "key-z": "",
+    "measurement-name": "$['fields']['qkd_link_id']",
+    "group": "Telemetry|KMS",
+    "queries": [
+      {
+        "query": "$['fields']['skr']",
+        "id": "skr"
+      },
+      {
+        "query": "$['fields']['qber']",
+        "id": "qber"
+      }
+    ],
+    "outputs": [
+      {
+        "id": 10,
+        "type": "absolute",
+        "value": "skr"
+      },
+      {
+        "id": 11,
+        "type": "absolute",
+        "value": "qber"
+      }
+    ]
+  }
+}
