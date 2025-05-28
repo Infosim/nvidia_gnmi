@@ -91,12 +91,12 @@ mod sampled {
   impl Power {
     pub fn rtx_4000_ada() -> Self {
       let current_draw = Normal::new(13.0, 2.0).unwrap().sample(&mut rand::rng());
-      Self { current_draw: current_draw.into(), limit: 130.into() }
+      Self { current_draw: current_draw.into(), limit: 130.0.into() }
     }
 
     pub fn sample_rtx_4090() -> Self {
       let current_draw = Normal::new(30.0, 5.0).unwrap().sample(&mut rand::rng());
-      Self { current_draw: current_draw.into(), limit: 480.into() }
+      Self { current_draw: current_draw.into(), limit: 480.0.into() }
     }
   }
 

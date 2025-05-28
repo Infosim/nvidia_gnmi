@@ -51,22 +51,6 @@ impl From<CsvError> for NvidiaSmiError {
   }
 }
 
-/*
-impl From<ParseIntError> for NvidiaSmiError {
-  fn from(value: ParseIntError) -> Self {
-    error!(value:err; "Error while parsing int!");
-    Self::ParseInt(value)
-  }
-}
-  */
-
-impl From<ParseFloatError> for NvidiaSmiError {
-  fn from(value: ParseFloatError) -> Self {
-    error!(value:err; "Error while parsing float!");
-    Self::ParseFloat(value)
-  }
-}
-
 impl From<NvidiaSmiError> for tonic::Status {
   fn from(value: NvidiaSmiError) -> Self {
     error!(value:err; "Error while querying nvidia-smi");
