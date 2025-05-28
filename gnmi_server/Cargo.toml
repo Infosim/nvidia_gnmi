@@ -23,5 +23,5 @@ yang_model = { path = "../yang_model" }
 tonic-build = "0.13.1"
 
 [features]
-default = ["fake"]
+# default = ["fake"]
 fake = ["dep:rand", "dep:rand_distr", "dep:lazy_static"]
