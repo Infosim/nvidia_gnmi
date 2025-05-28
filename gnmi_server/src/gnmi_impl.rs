@@ -3,16 +3,13 @@ use std::{
   time::{Duration, SystemTime},
 };
 
-use tokio::sync::mpsc;
 use tokio_stream::wrappers::ReceiverStream;
 use tonic::{Request, Response, Status as TonicStatus, Streaming, codegen::tokio_stream::Stream};
 use yang_model::{
   YangElement, YangResult,
   gnmi::{
-    CapabilityRequest, CapabilityResponse, Encoding, GetRequest, GetResponse, ModelData, Notification, Path, PathElem,
-    SetRequest, SetResponse, SubscribeRequest, SubscribeResponse, Subscription, SubscriptionList, Update,
     g_nmi_server::GNmi, subscribe_request::Request as InnerSubscribeRequest,
-    subscribe_response::Response::Update as SubscribeUpdate, subscription_list::Mode,
+    subscribe_response::Response::Update as SubscribeUpdate, subscription_list::Mode, *,
   },
 };
 
@@ -59,9 +56,9 @@ impl GNmiImpl {
     Ok(updates)
   }
 
-  fn get_subscribe_response(
-    maybe_prefix: &Option<Path>,
-    maybe_path: &Option<Path>,
+  fn get_subscribe_response<'a>(
+    maybe_prefix: &'a Option<Path>,
+    maybe_path: &'a Option<Path>,
   ) -> Result<SubscribeResponse, TonicStatus> {
     let gpus_overview = get_gpus_overview()?;
 
@@ -151,40 +148,45 @@ impl GNmi for GNmiImpl {
     }?;
 
     match subscription_list.mode() {
-      Mode::Once => todo!(),
-      Mode::Poll => todo!(),
+      Mode::Once => {
+        let responses =
+          subscription_list.subscription.into_iter().map(move |Subscription { path: maybe_path, .. }| {
+            Self::get_subscribe_response(&subscription_list.prefix, &maybe_path)
+          });
+
+        Ok(Response::new(Box::pin(tokio_stream::iter(responses)) as Self::SubscribeStream))
+      }
+
       Mode::Stream => {
         let SubscriptionList { prefix: maybe_prefix, subscription: subscriptions, .. } = subscription_list;
 
-        let (tx, rx) = mpsc::channel::<Result<SubscribeResponse, TonicStatus>>(16);
+        let (tx, rx) = tokio::sync::mpsc::channel::<Result<SubscribeResponse, TonicStatus>>(16);
 
         for Subscription { path: maybe_path, sample_interval, .. } in subscriptions {
           let maybe_prefix = maybe_prefix.clone();
           let tx = tx.clone();
 
-          let interval_time =
-            Duration::from_nanos(if sample_interval == 0 { DEFAULT_SAMPLE_INTERVAL_NANOS } else { sample_interval });
+          let interval_duration = if sample_interval == 0 { DEFAULT_SAMPLE_INTERVAL_NANOS } else { sample_interval };
 
           tokio::spawn(async move {
-            let mut interval = tokio::time::interval(interval_time);
+            let mut interval = tokio::time::interval(Duration::from_nanos(interval_duration));
 
-            let mut is_finished = false;
-
-            while !is_finished {
-              // First interval is 0ns long...
+            loop {
               interval.tick().await;
 
-              let subscribe_response = Self::get_subscribe_response(&maybe_prefix, &maybe_path)?;
+              let subscribe_response = Self::get_subscribe_response(&maybe_prefix, &maybe_path);
 
-              is_finished = tx.send(Ok(subscribe_response)).await.is_err();
+              if tx.send(subscribe_response).await.is_err() {
+                break;
+              }
             }
-
-            Ok::<_, TonicStatus>(())
           });
         }
 
         Ok(Response::new(Box::pin(ReceiverStream::new(rx)) as Self::SubscribeStream))
       }
+
+      Mode::Poll => todo!(),
     }
   }
 }
