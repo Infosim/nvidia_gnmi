@@ -20,14 +20,19 @@ impl<T: YangContainer + Debug> YangElement for T {
     _key: &HashMap<String, String>,
     tail: &[PathElem],
   ) -> YangResult<Vec<&'a dyn YangElement>> {
-    self.get_value(name).ok_or_else(|| YangError::InvalidFieldName(name.to_string()))?.accept_path(tail)
+    self
+      .get_value(name)
+      .ok_or_else(|| YangError::InvalidFieldName(name.to_string()))?
+      .accept_path(tail)
   }
 
   fn get_value(&self) -> Option<TypedValue> {
     let json_obj = self.get_json_value();
 
     Some(TypedValue {
-      value: Some(typed_value::Value::JsonVal(serde_json::to_string(&json_obj).unwrap().into_bytes())),
+      value: Some(typed_value::Value::JsonVal(
+        serde_json::to_string(&json_obj).unwrap().into_bytes(),
+      )),
     })
   }
 

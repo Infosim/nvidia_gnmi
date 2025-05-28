@@ -92,7 +92,10 @@ impl GNmiImpl {
 
 #[tonic::async_trait]
 impl GNmi for GNmiImpl {
-  async fn capabilities(&self, _request: Request<CapabilityRequest>) -> TonicResult<CapabilityResponse> {
+  async fn capabilities(
+    &self,
+    _request: Request<CapabilityRequest>,
+  ) -> TonicResult<CapabilityResponse> {
     let cap_response = CapabilityResponse {
       g_nmi_version: "0.10.0".to_string(),
       supported_encodings: vec![Encoding::Json.into()],
@@ -104,8 +107,9 @@ impl GNmi for GNmiImpl {
   }
 
   async fn get(&self, request: Request<GetRequest>) -> TonicResult<GetResponse> {
-    let GetRequest { prefix: maybe_prefix, path: paths, r#type: _, encoding: _, use_models: _, .. } =
-      &request.into_inner();
+    let GetRequest {
+      prefix: maybe_prefix, path: paths, r#type: _, encoding: _, use_models: _, ..
+    } = &request.into_inner();
 
     let gpus_overview = get_gpus_overview()?;
 
@@ -122,7 +126,12 @@ impl GNmi for GNmiImpl {
       .collect::<Result<Vec<_>, _>>()
       .into_iter()
       .flatten()
-      .map(|update| Notification { timestamp, prefix: maybe_prefix.clone(), update, ..Notification::default() })
+      .map(|update| Notification {
+        timestamp,
+        prefix: maybe_prefix.clone(),
+        update,
+        ..Notification::default()
+      })
       .collect::<Vec<_>>();
 
     Ok(Response::new(GetResponse { notification, ..GetResponse::default() }))
@@ -134,31 +143,39 @@ impl GNmi for GNmiImpl {
 
   type SubscribeStream = Pin<Box<dyn Stream<Item = Result<SubscribeResponse, TonicStatus>> + Send>>;
 
-  async fn subscribe(&self, request: Request<Streaming<SubscribeRequest>>) -> TonicResult<Self::SubscribeStream> {
+  async fn subscribe(
+    &self,
+    request: Request<Streaming<SubscribeRequest>>,
+  ) -> TonicResult<Self::SubscribeStream> {
     let mut request_stream = request.into_inner();
 
     // TODO: ignores all but the first request!
-    let Some(SubscribeRequest { request: Some(request), .. }) = request_stream.message().await? else {
+    let Some(SubscribeRequest { request: Some(request), .. }) = request_stream.message().await?
+    else {
       return Err(TonicStatus::aborted("No subscribe available..."));
     };
 
     let subscription_list = match request {
       InnerSubscribeRequest::Subscribe(subribe) => Ok(subribe),
-      InnerSubscribeRequest::Poll(_poll) => Err(TonicStatus::unimplemented("Poll isn't supported yet!")),
+      InnerSubscribeRequest::Poll(_poll) => {
+        Err(TonicStatus::unimplemented("Poll isn't supported yet!"))
+      }
     }?;
 
     match subscription_list.mode() {
       Mode::Once => {
-        let responses =
-          subscription_list.subscription.into_iter().map(move |Subscription { path: maybe_path, .. }| {
+        let responses = subscription_list.subscription.into_iter().map(
+          move |Subscription { path: maybe_path, .. }| {
             Self::get_subscribe_response(&subscription_list.prefix, &maybe_path)
-          });
+          },
+        );
 
         Ok(Response::new(Box::pin(tokio_stream::iter(responses)) as Self::SubscribeStream))
       }
 
       Mode::Stream => {
-        let SubscriptionList { prefix: maybe_prefix, subscription: subscriptions, .. } = subscription_list;
+        let SubscriptionList { prefix: maybe_prefix, subscription: subscriptions, .. } =
+          subscription_list;
 
         let (tx, rx) = tokio::sync::mpsc::channel::<Result<SubscribeResponse, TonicStatus>>(16);
 
@@ -166,7 +183,8 @@ impl GNmi for GNmiImpl {
           let maybe_prefix = maybe_prefix.clone();
           let tx = tx.clone();
 
-          let interval_duration = if sample_interval == 0 { DEFAULT_SAMPLE_INTERVAL_NANOS } else { sample_interval };
+          let interval_duration =
+            if sample_interval == 0 { DEFAULT_SAMPLE_INTERVAL_NANOS } else { sample_interval };
 
           tokio::spawn(async move {
             let mut interval = tokio::time::interval(Duration::from_nanos(interval_duration));

@@ -14,7 +14,9 @@ pub fn derive_yang_container(input: TokenStream) -> TokenStream {
   };
 
   let Fields::Named(fields) = &data_struct.fields else {
-    return syn::Error::new_spanned(struct_name, "YangContainer requires named fields").to_compile_error().into();
+    return syn::Error::new_spanned(struct_name, "YangContainer requires named fields")
+      .to_compile_error()
+      .into();
   };
 
   let match_arms = fields.named.iter().map(|f| {

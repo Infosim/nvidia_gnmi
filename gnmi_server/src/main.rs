@@ -4,7 +4,9 @@ mod model;
 
 use clap::Parser;
 use log::{error, warn};
-use tonic::{Request, Status, metadata::errors::ToStrError, service::Interceptor, transport::Server};
+use tonic::{
+  Request, Status, metadata::errors::ToStrError, service::Interceptor, transport::Server,
+};
 use yang_model::gnmi::{ModelData, g_nmi_server::GNmiServer};
 
 use crate::gnmi_impl::GNmiImpl;
@@ -68,7 +70,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     version: "0.0.1".to_string(),
   }];
 
-  let server = GNmiServer::with_interceptor(GNmiImpl { supported_models }, LoginInterceptor { username, password });
+  let server = GNmiServer::with_interceptor(
+    GNmiImpl { supported_models },
+    LoginInterceptor { username, password },
+  );
 
   Server::builder().add_service(server).serve(([0, 0, 0, 0], PORT).into()).await?;
 

@@ -21,8 +21,8 @@ pub use yang_macros::YangContainer;
 pub use self::{
   container::YangContainer,
   definition::{
-    HasYangDefinition, YangContainerDefinition, YangDefinition, YangLeafDefiniton, YangLeafListDefinition,
-    YangListDefinition,
+    HasYangDefinition, YangContainerDefinition, YangDefinition, YangLeafDefiniton,
+    YangLeafListDefinition, YangListDefinition,
   },
   element::YangElement,
   error::{YangError, YangResult},

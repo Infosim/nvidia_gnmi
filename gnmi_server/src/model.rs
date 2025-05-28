@@ -12,7 +12,7 @@ pub struct Memory {
 #[derive(Debug, YangContainer)]
 pub struct Power {
   pub current_draw: YangLeaf<f64>,
-  pub limit: YangLeaf<u32>,
+  pub limit: YangLeaf<f64>,
 }
 
 #[derive(Debug, YangContainer)]
@@ -102,7 +102,12 @@ mod sampled {
 
   impl Default for PcieLink {
     fn default() -> Self {
-      Self { current_gen: 1.into(), max_gen: 4.into(), current_width: 4.into(), max_width: 16.into() }
+      Self {
+        current_gen: 1.into(),
+        max_gen: 4.into(),
+        current_width: 4.into(),
+        max_width: 16.into(),
+      }
     }
   }
 
