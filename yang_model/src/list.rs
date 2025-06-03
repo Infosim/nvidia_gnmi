@@ -1,4 +1,6 @@
+use log::error;
 use serde_json::Value as JsonValue;
+use tap::TapFallible;
 
 use super::{YangContainer, YangElement, YangError, YangResult};
 use crate::gnmi::{PathElem, TypedValue, typed_value};
@@ -61,7 +63,9 @@ impl<T: YangContainer + std::fmt::Debug> YangElement for YangList<T> {
   fn get_value(&self) -> Option<crate::gnmi::TypedValue> {
     let json_val = self.get_json_value();
 
-    let str_json = serde_json::to_string(&json_val).ok()?;
+    let str_json = serde_json::to_string(&json_val)
+      .tap_err(|err| error!("Could not serialize {json_val:?}: {err:?}"))
+      .ok()?;
 
     Some(TypedValue { value: Some(typed_value::Value::JsonVal(str_json.into_bytes())) })
   }
