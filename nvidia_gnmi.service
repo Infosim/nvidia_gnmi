@@ -5,6 +5,7 @@ Description=Nvidia GNMI Server
 ExecStart=nvidia_gnmi_server
 Restart=on-failure
 User=gpu
+Environment="RUST_LOG=nvidia_gnmi_server,yang_model"
 
 [Install]
 WantedBy=default.target

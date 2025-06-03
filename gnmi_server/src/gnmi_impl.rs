@@ -1,3 +1,4 @@
+use log::debug;
 use std::{
   pin::Pin,
   time::{Duration, SystemTime},
@@ -107,9 +108,13 @@ impl GNmi for GNmiImpl {
   }
 
   async fn get(&self, request: Request<GetRequest>) -> TonicResult<GetResponse> {
+    let get_request = request.into_inner();
+
+    debug!("Got GET request: {get_request:?}");
+
     let GetRequest {
       prefix: maybe_prefix, path: paths, r#type: _, encoding: _, use_models: _, ..
-    } = &request.into_inner();
+    } = &get_request;
 
     let gpus_overview = get_gpus_overview()?;
 
@@ -137,7 +142,9 @@ impl GNmi for GNmiImpl {
     Ok(Response::new(GetResponse { notification, ..GetResponse::default() }))
   }
 
-  async fn set(&self, _request: Request<SetRequest>) -> TonicResult<SetResponse> {
+  async fn set(&self, request: Request<SetRequest>) -> TonicResult<SetResponse> {
+    debug!("Ignoring set request: {request:?}");
+
     Err(TonicStatus::unimplemented("No set operation is supported!"))
   }
 
@@ -155,20 +162,21 @@ impl GNmi for GNmiImpl {
       return Err(TonicStatus::aborted("No subscribe available..."));
     };
 
+    debug!("Got subscribe_request::Request {request:?}");
+
     let subscription_list = match request {
       InnerSubscribeRequest::Subscribe(subribe) => Ok(subribe),
-      InnerSubscribeRequest::Poll(_poll) => {
+      InnerSubscribeRequest::Poll(poll) => {
+        debug!("Ignoring SUBSCRIBE with poll {poll:?}");
         Err(TonicStatus::unimplemented("Poll isn't supported yet!"))
       }
     }?;
 
     match subscription_list.mode() {
       Mode::Once => {
-        let responses = subscription_list.subscription.into_iter().map(
-          move |Subscription { path: maybe_path, .. }| {
-            Self::get_subscribe_response(&subscription_list.prefix, &maybe_path)
-          },
-        );
+        let responses = subscription_list.subscription.into_iter().map(move |subscription| {
+          Self::get_subscribe_response(&subscription_list.prefix, &subscription.path)
+        });
 
         Ok(Response::new(Box::pin(tokio_stream::iter(responses)) as Self::SubscribeStream))
       }
