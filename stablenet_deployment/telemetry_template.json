@@ -4,8 +4,8 @@
   "lifecycle": "testing",
   "type": "telegraf",
   "description": "",
-  "target": "Infosim Nvidia GPU GNMI Monitoring Server",
-  "vendor": "Infosim",
+  "target": "GPU Monitoring",
+  "vendor": "Nokia",
   "os": [
     {
       "name": "Test OS",
@@ -36,31 +36,31 @@
   ],
   "measurement": {
     "key-device": "",
-    "key-x": "KMS",
+    "key-x": "GpuMonitoring",
     "key-y": "Test",
     "key-z": "",
-    "measurement-name": "$['fields']['qkd_link_id']",
-    "group": "Telemetry|KMS",
+    "measurement-name": "",
+    "group": "Telemetry|GPU",
     "queries": [
       {
-        "query": "$['fields']['skr']",
-        "id": "skr"
+        "query": "$['fields']['utilization']",
+        "id": "util"
       },
       {
-        "query": "$['fields']['qber']",
-        "id": "qber"
+        "query": "$['fields']['temperature']",
+        "id": "temp"
       }
     ],
     "outputs": [
       {
-        "id": 10,
+        "id": 1,
         "type": "absolute",
-        "value": "skr"
+        "value": "util"
       },
       {
-        "id": 11,
+        "id": 8,
         "type": "absolute",
-        "value": "qber"
+        "value": "temp"
       }
     ]
   }
