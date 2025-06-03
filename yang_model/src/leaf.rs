@@ -4,6 +4,7 @@ use serde_json::Value as JsonValue;
 
 use super::{YangElement, YangResult};
 use crate::{
+  YangError,
   gnmi::{PathElem, TypedValue},
   leaf_like::YangLeafLike,
 };
@@ -26,7 +27,8 @@ impl<T: YangLeafLike + 'static + Debug> YangElement for YangLeaf<T> {
     _key: &HashMap<String, String>,
     _tail: &[PathElem],
   ) -> YangResult<Vec<&'a dyn YangElement>> {
-    todo!()
+    Err(YangError::EmptyPathExpected)
+    // todo!()
   }
 
   fn get_value(&self) -> Option<TypedValue> {

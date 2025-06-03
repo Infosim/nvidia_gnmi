@@ -19,6 +19,13 @@ pub fn derive_yang_container(input: TokenStream) -> TokenStream {
       .into();
   };
 
+  let field_names = fields.named.iter().map(|f| {
+    let name_str = f.ident.as_ref().unwrap().to_string();
+    quote! {
+      #name_str
+    }
+  });
+
   let match_arms = fields.named.iter().map(|f| {
     let name = f.ident.as_ref().unwrap();
     let name_str = name.to_string();
@@ -37,6 +44,13 @@ pub fn derive_yang_container(input: TokenStream) -> TokenStream {
 
   let expanded = quote! {
       impl YangContainer for #struct_name {
+
+          fn get_field_names(&self) -> &'static [&'static str] {
+            &[
+              #(#field_names),*
+            ]
+          }
+
           fn get_value(&self, name: &str) -> Option<&dyn yang_model::YangElement> {
               match name {
                   #(#match_arms)*

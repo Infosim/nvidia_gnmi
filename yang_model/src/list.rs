@@ -1,6 +1,8 @@
-use std::fmt::Debug;
+use std::{collections::HashMap, fmt::Debug};
 
 use serde_json::Value as JsonValue;
+
+use crate::gnmi::{PathElem, TypedValue, typed_value};
 
 use super::{YangContainer, YangElement, YangError, YangResult};
 
@@ -30,11 +32,14 @@ impl<T: YangContainer + Debug> YangElement for YangList<T> {
   fn walk_path<'a>(
     &'a self,
     name: &str,
-    key: &std::collections::HashMap<String, String>,
-    tail: &[crate::gnmi::PathElem],
-  ) -> super::YangResult<Vec<&'a dyn YangElement>> {
+    key: &HashMap<String, String>,
+    tail: &[PathElem],
+  ) -> YangResult<Vec<&'a dyn YangElement>> {
     if name != self.child_name {
-      return Err(YangError::InvalidListChildName);
+      return Err(YangError::InvalidListChildName {
+        expected: self.child_name,
+        gotten: name.to_string(),
+      });
     }
 
     if let Some(key_value) = key.get(self.key_name) {
@@ -63,8 +68,11 @@ impl<T: YangContainer + Debug> YangElement for YangList<T> {
   }
 
   fn get_value(&self) -> Option<crate::gnmi::TypedValue> {
-    // FIXME: should have returned *all* children in calling method
-    todo!()
+    let json_val = self.get_json_value();
+
+    let str_json = serde_json::to_string(&json_val).ok()?;
+
+    Some(TypedValue { value: Some(typed_value::Value::JsonVal(str_json.into_bytes())) })
   }
 
   fn get_json_value(&self) -> serde_json::Value {
