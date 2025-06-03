@@ -1,4 +1,4 @@
-use log::error;
+use log::{error, warn};
 use serde_json::Value as JsonValue;
 use tap::TapFallible;
 
@@ -10,17 +10,6 @@ pub struct YangList<T: YangContainer> {
   pub key_name: &'static str,
   pub child_name: &'static str,
   pub children: Vec<T>,
-}
-
-impl<T: YangContainer> YangList<T> {
-  fn check_list_child_key(&self, container: &T, key_value: &str) -> bool {
-    let Some(child_value) = container.get_value(self.key_name) else {
-      eprintln!("YangList key of child isn't defined!");
-      return false;
-    };
-
-    child_value.check_list_key(key_value)
-  }
 }
 
 impl<T: YangContainer + std::fmt::Debug> YangElement for YangList<T> {
@@ -38,12 +27,19 @@ impl<T: YangContainer + std::fmt::Debug> YangElement for YangList<T> {
     if let Some(key_value) = key.get(self.key_name) {
       // get child container with correct key!
 
-      self
-        .children
-        .iter()
-        .find(|child| self.check_list_child_key(child, key_value))
-        .ok_or_else(|| todo!())?
-        .accept_path(tail)
+      for yang_container in &self.children {
+        let Some(child_key_value) = yang_container.get_value(self.key_name) else {
+          warn!("YangList child has no value for key element {}", self.key_name);
+          continue;
+        };
+
+        if child_key_value.check_list_key(key_value) {
+          return yang_container.accept_path(tail);
+        }
+      }
+
+      warn!("No child with key {key:?} found!");
+      Ok(Vec::new())
     } else {
       // no key / wrong key queried...
 

@@ -1,9 +1,9 @@
-use log::debug;
 use std::{
   pin::Pin,
   time::{Duration, SystemTime},
 };
 
+use log::debug;
 use tokio_stream::wrappers::ReceiverStream;
 use tonic::{Request, Response, Status as TonicStatus, Streaming, codegen::tokio_stream::Stream};
 use yang_model::{
