@@ -212,7 +212,7 @@ impl GNmi for GNmiImpl {
         Ok(Response::new(Box::pin(ReceiverStream::new(rx)) as Self::SubscribeStream))
       }
 
-      Mode::Poll => todo!(),
+      Mode::Poll => Err(TonicStatus::unimplemented("Poll is not yet supported!")),
     }
   }
 }

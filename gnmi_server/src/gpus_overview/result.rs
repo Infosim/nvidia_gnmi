@@ -22,8 +22,8 @@ pub enum NvidiaSmiError {
 
 impl std::fmt::Display for NvidiaSmiError {
   fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    // FIXME: implement?
     write!(f, "{:?}", self)
-    //todo!()
   }
 }
 
@@ -40,11 +40,15 @@ impl std::error::Error for NvidiaSmiError {
 }
 
 impl From<IOError> for NvidiaSmiError {
-  fn from(value: IOError) -> Self { Self::IO(value) }
+  fn from(value: IOError) -> Self {
+    Self::IO(value)
+  }
 }
 
 impl From<CsvError> for NvidiaSmiError {
-  fn from(value: CsvError) -> Self { Self::Csv(value) }
+  fn from(value: CsvError) -> Self {
+    Self::Csv(value)
+  }
 }
 
 impl From<NvidiaSmiError> for tonic::Status {
