@@ -1,10 +1,10 @@
-use log::error;
 use std::{
   io::Error as IOError,
   num::{ParseFloatError, ParseIntError},
 };
 
 use csv::Error as CsvError;
+use log::error;
 
 pub type NvidiaSmiResult<T> = Result<T, NvidiaSmiError>;
 
@@ -40,15 +40,11 @@ impl std::error::Error for NvidiaSmiError {
 }
 
 impl From<IOError> for NvidiaSmiError {
-  fn from(value: IOError) -> Self {
-    Self::IO(value)
-  }
+  fn from(value: IOError) -> Self { Self::IO(value) }
 }
 
 impl From<CsvError> for NvidiaSmiError {
-  fn from(value: CsvError) -> Self {
-    Self::Csv(value)
-  }
+  fn from(value: CsvError) -> Self { Self::Csv(value) }
 }
 
 impl From<NvidiaSmiError> for tonic::Status {

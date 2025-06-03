@@ -44,8 +44,9 @@ pub struct GpusOverview {
 
 #[cfg(feature = "fake")]
 mod sampled {
-  use super::*;
   use rand_distr::{Binomial, Distribution, Normal};
+
+  use super::*;
 
   const RTX_4090_MEMORY: u32 = 24564;
   const RTX_4000_ADA_MEMORY: u32 = 20475;

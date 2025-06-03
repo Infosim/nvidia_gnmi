@@ -1,8 +1,7 @@
 use serde_json::Value as JsonValue;
 
-use crate::gnmi::{PathElem, TypedValue, typed_value};
-
 use super::{YangContainer, YangElement, YangError, YangResult};
+use crate::gnmi::{PathElem, TypedValue, typed_value};
 
 #[derive(Debug)]
 pub struct YangList<T: YangContainer> {
@@ -23,9 +22,7 @@ impl<T: YangContainer> YangList<T> {
 }
 
 impl<T: YangContainer + std::fmt::Debug> YangElement for YangList<T> {
-  fn as_dyn(&self) -> &dyn YangElement {
-    self
-  }
+  fn as_dyn(&self) -> &dyn YangElement { self }
 
   fn walk_path<'a>(
     &'a self,
