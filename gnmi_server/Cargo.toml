@@ -13,10 +13,11 @@ prost = "0.13.5"
 prost-types = "0.13.5"
 rand = { version = "0.9.1", optional = true }
 rand_distr = { version = "0.5.1", optional = true }
+rustls = "0.23.27"
 serde_json = "1.0.140"
 tokio = { version = "1.45.0", features = ["macros", "rt-multi-thread"] }
 tokio-stream = "0.1.17"
-tonic = "0.13.1"
+tonic = { version = "0.13.1", features = ["_tls-any"] }
 yang_model = { path = "../yang_model" }
 
 [build-dependencies]
@@ -24,4 +25,6 @@ tonic-build = "0.13.1"
 
 [features]
 # default = ["fake"]
+default = ["tls"]
 fake = ["dep:rand", "dep:rand_distr", "dep:lazy_static"]
+tls = []

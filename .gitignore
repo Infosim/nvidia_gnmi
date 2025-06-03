@@ -1,3 +1,6 @@
 /target
 
 tarpaulin-report.html
+
+# self signed tls certificate
+tls/

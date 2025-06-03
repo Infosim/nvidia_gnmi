@@ -5,7 +5,10 @@ mod model;
 use clap::Parser;
 use log::{error, warn};
 use tonic::{
-  Request, Status, metadata::errors::ToStrError, service::Interceptor, transport::Server,
+  Request, Status,
+  metadata::errors::ToStrError,
+  service::Interceptor,
+  transport::{Identity, Server, ServerTlsConfig},
 };
 use yang_model::gnmi::{ModelData, g_nmi_server::GNmiServer};
 
@@ -62,6 +65,10 @@ impl Interceptor for LoginInterceptor {
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
   env_logger::init();
 
+  rustls::crypto::aws_lc_rs::default_provider()
+    .install_default()
+    .expect("Failed to install crypto provider!");
+
   let CliArgs { username, password } = CliArgs::parse();
 
   let supported_models = vec![ModelData {
@@ -70,12 +77,27 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     version: "0.0.1".to_string(),
   }];
 
-  let server = GNmiServer::with_interceptor(
+  let service = GNmiServer::with_interceptor(
     GNmiImpl { supported_models },
     LoginInterceptor { username, password },
   );
 
-  Server::builder().add_service(server).serve(([0, 0, 0, 0], PORT).into()).await?;
+  let cert = std::fs::read_to_string("tls/server.pem")?;
+  let key = std::fs::read_to_string("tls/server.key")?;
+
+  #[cfg(not(feature = "tls"))]
+  let mut server = Server::builder();
+
+  #[cfg(feature = "tls")]
+  let mut server = {
+    let identiy = Identity::from_pem(cert, key);
+
+    let tls_config = ServerTlsConfig::new().identity(identiy);
+
+    Server::builder().tls_config(tls_config)?
+  };
+
+  server.add_service(service).serve(([1, 0, 0, 0], PORT).into()).await?;
 
   Ok(())
 }
