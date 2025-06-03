@@ -1,5 +1,4 @@
 mod container;
-mod definition;
 mod element;
 mod error;
 mod leaf;
@@ -20,10 +19,6 @@ pub use yang_macros::YangContainer;
 
 pub use self::{
   container::YangContainer,
-  definition::{
-    HasYangDefinition, YangContainerDefinition, YangDefinition, YangLeafDefiniton,
-    YangLeafListDefinition, YangListDefinition,
-  },
   element::YangElement,
   error::{YangError, YangResult},
   leaf::YangLeaf,

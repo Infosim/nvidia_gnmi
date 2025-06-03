@@ -1,5 +1,3 @@
-use std::{collections::HashMap, fmt::Debug};
-
 use super::{YangElement, YangError, YangResult};
 use crate::gnmi::{PathElem, TypedValue, typed_value};
 
@@ -9,22 +7,20 @@ pub trait YangContainer {
   fn all_values(&self) -> Vec<(&'static str, &dyn YangElement)>;
 }
 
-impl<T: YangContainer + Debug> YangElement for T {
+impl<T: YangContainer + std::fmt::Debug> YangElement for T {
   fn as_dyn(&self) -> &dyn YangElement {
     self
   }
 
   fn walk_path<'a>(
     &'a self,
-    name: &str,
-    // should be empty!
-    _key: &HashMap<String, String>,
-    tail: &[PathElem],
-  ) -> YangResult<Vec<&'a dyn YangElement>> {
+    PathElem { name, key: _ }: &'a PathElem,
+    tail: &'a [PathElem],
+  ) -> YangResult<'a, Vec<&'a dyn YangElement>> {
     self
       .get_value(name)
       .ok_or_else(|| YangError::InvalidFieldName {
-        gotten: name.to_string(),
+        gotten: name,
         expected: self.get_field_names(),
       })?
       .accept_path(tail)

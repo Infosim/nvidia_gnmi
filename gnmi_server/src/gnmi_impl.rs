@@ -30,8 +30,8 @@ pub struct GNmiImpl {
 impl GNmiImpl {
   fn get_elements_after_path<'a>(
     elements_after_prefix: &'a [&dyn YangElement],
-    path_elems: &[PathElem],
-  ) -> YangResult<Vec<&'a dyn YangElement>> {
+    path_elems: &'a [PathElem],
+  ) -> YangResult<'a, Vec<&'a dyn YangElement>> {
     let mut elements_after_path = Vec::new();
 
     for element_after_prefix in elements_after_prefix {
@@ -41,10 +41,10 @@ impl GNmiImpl {
     Ok(elements_after_path)
   }
 
-  fn get_updates_for_path(
-    elements_after_prefix: &[&dyn YangElement],
-    path_elems: &[PathElem],
-  ) -> YangResult<Vec<Update>> {
+  fn get_updates_for_path<'a>(
+    elements_after_prefix: &'a [&dyn YangElement],
+    path_elems: &'a [PathElem],
+  ) -> YangResult<'a, Vec<Update>> {
     let mut updates = Vec::new();
 
     for element_after_prefix in elements_after_prefix {

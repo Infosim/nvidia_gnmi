@@ -1,5 +1,3 @@
-use std::{collections::HashMap, fmt::Debug};
-
 use serde_json::Value as JsonValue;
 
 use super::{YangElement, YangResult};
@@ -12,7 +10,7 @@ use crate::{
 #[derive(Debug)]
 pub struct YangLeaf<T: YangLeafLike>(pub T);
 
-impl<T: YangLeafLike + 'static + Debug> YangElement for YangLeaf<T> {
+impl<T: YangLeafLike + 'static + std::fmt::Debug> YangElement for YangLeaf<T> {
   fn as_dyn(&self) -> &dyn YangElement {
     self
   }
@@ -23,12 +21,10 @@ impl<T: YangLeafLike + 'static + Debug> YangElement for YangLeaf<T> {
 
   fn walk_path<'a>(
     &'a self,
-    _name: &str,
-    _key: &HashMap<String, String>,
-    _tail: &[PathElem],
-  ) -> YangResult<Vec<&'a dyn YangElement>> {
-    Err(YangError::EmptyPathExpected)
-    // todo!()
+    head: &'a PathElem,
+    tail: &'a [PathElem],
+  ) -> YangResult<'a, Vec<&'a dyn YangElement>> {
+    Err(YangError::EmptyPathExpected { head, tail })
   }
 
   fn get_value(&self) -> Option<TypedValue> {
