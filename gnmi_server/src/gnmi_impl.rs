@@ -44,15 +44,20 @@ impl GNmiImpl {
 
   fn get_updates_for_path<'a>(
     elements_after_prefix: &'a [&dyn YangElement],
-    path_elems: &'a [PathElem],
+    path: &'a Path,
   ) -> YangResult<'a, Vec<Update>> {
     let mut updates = Vec::new();
 
     for element_after_prefix in elements_after_prefix {
-      for element_after_path in element_after_prefix.accept_path(path_elems)? {
-        updates.push(Update { val: element_after_path.get_value(), ..Update::default() });
+      for element_after_path in element_after_prefix.accept_path(&path.elem)? {
+        let val = element_after_path.get_value();
+        let path = Some(path.clone());
+
+        updates.push(Update { val, path, ..Update::default() });
       }
     }
+
+    debug!("New updates: {updates:?}");
 
     Ok(updates)
   }
@@ -76,7 +81,11 @@ impl GNmiImpl {
     let mut update = Vec::new();
 
     for element_after_path in elements_after_path {
-      update.push(Update { val: element_after_path.get_value(), ..Update::default() });
+      update.push(Update {
+        val: element_after_path.get_value(),
+        path: maybe_path.clone(),
+        ..Update::default()
+      });
     }
 
     Ok(SubscribeResponse {
@@ -127,7 +136,7 @@ impl GNmi for GNmiImpl {
 
     let notification = paths
       .iter()
-      .map(|path| Self::get_updates_for_path(&elements_after_prefix, &path.elem))
+      .map(|path| Self::get_updates_for_path(&elements_after_prefix, &path))
       .collect::<Result<Vec<_>, _>>()
       .into_iter()
       .flatten()

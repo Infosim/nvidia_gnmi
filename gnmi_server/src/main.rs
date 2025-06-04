@@ -97,7 +97,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     Server::builder().tls_config(tls_config)?
   };
 
-  server.add_service(service).serve(([1, 0, 0, 0], PORT).into()).await?;
+  server.add_service(service).serve(([0, 0, 0, 0], PORT).into()).await?;
 
   Ok(())
 }
