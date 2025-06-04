@@ -1,3 +1,4 @@
+mod cli_args;
 mod gnmi_impl;
 mod gpus_overview;
 mod model;
@@ -12,18 +13,9 @@ use tonic::{
 };
 use yang_model::gnmi::{ModelData, g_nmi_server::GNmiServer};
 
-use crate::gnmi_impl::GNmiImpl;
+use crate::{cli_args::CliArgs, gnmi_impl::GNmiImpl};
 
 const PORT: u16 = 57400;
-
-#[derive(Debug, Parser)]
-#[command(version, about, long_about=None)]
-struct CliArgs {
-  #[arg(short, long)]
-  username: String,
-  #[arg(short, long)]
-  password: String,
-}
 
 #[derive(Clone)]
 struct LoginInterceptor {
@@ -63,40 +55,46 @@ impl Interceptor for LoginInterceptor {
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+  // Initialize logger
   env_logger::init();
 
+  // Install default crypto provider
   rustls::crypto::aws_lc_rs::default_provider()
     .install_default()
     .expect("Failed to install crypto provider!");
 
-  let CliArgs { username, password } = CliArgs::parse();
+  // Parse CLI arguments
+  let CliArgs { username, password, tls_files_folder } = CliArgs::parse();
 
+  // Define supported models
   let supported_models = vec![ModelData {
     name: "nvidia_gnmi".to_string(),
     organization: "infosim.net".to_string(),
     version: "0.0.1".to_string(),
   }];
 
+  // Create GNMI server with interceptor
   let service = GNmiServer::with_interceptor(
     GNmiImpl { supported_models },
     LoginInterceptor { username, password },
   );
 
-  let cert = std::fs::read_to_string("tls/server.pem")?;
-  let key = std::fs::read_to_string("tls/server.key")?;
-
-  #[cfg(not(feature = "tls"))]
+  // Configure server with or without TLS
   let mut server = Server::builder();
 
-  #[cfg(feature = "tls")]
-  let mut server = {
-    let identiy = Identity::from_pem(cert, key);
+  if let Some(tls_files_folder) = tls_files_folder {
+    // Load TLS certificate and key
+    let identiy = Identity::from_pem(
+      std::fs::read_to_string(tls_files_folder.join("server.pem"))?,
+      std::fs::read_to_string(tls_files_folder.join("server.key"))?,
+    );
 
     let tls_config = ServerTlsConfig::new().identity(identiy);
 
-    Server::builder().tls_config(tls_config)?
+    server = server.tls_config(tls_config)?;
   };
 
+  // Add service and start server
   server.add_service(service).serve(([0, 0, 0, 0], PORT).into()).await?;
 
   Ok(())

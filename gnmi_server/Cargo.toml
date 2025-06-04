@@ -25,6 +25,4 @@ tonic-build = "0.13.1"
 
 [features]
 # default = ["fake"]
-default = ["tls"]
 fake = ["dep:rand", "dep:rand_distr", "dep:lazy_static"]
-tls = []
