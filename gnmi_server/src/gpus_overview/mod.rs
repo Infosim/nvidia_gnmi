@@ -8,4 +8,4 @@ mod result;
 pub use self::faked::get_gpus_overview;
 #[cfg(not(feature = "fake"))]
 pub use self::nvidia_smi::get_gpus_overview;
-pub use self::result::NvidiaSmiResult;
+pub use self::result::{NvidiaSmiError, NvidiaSmiResult};

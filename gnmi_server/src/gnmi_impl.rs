@@ -1,5 +1,7 @@
 use std::{
+  marker::PhantomData,
   pin::Pin,
+  sync::Arc,
   time::{Duration, SystemTime},
 };
 
@@ -14,7 +16,7 @@ use yang_model::{
   },
 };
 
-use crate::gpus_overview::get_gpus_overview;
+use crate::gnmi_service::GnmiService;
 
 const DEFAULT_SAMPLE_INTERVAL_NANOS: u64 = 10_000_000_000;
 
@@ -24,11 +26,20 @@ fn get_timestamp() -> i64 {
   SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap().as_nanos().try_into().unwrap()
 }
 
-pub struct GNmiImpl {
-  pub supported_models: Vec<ModelData>,
+pub struct GnmiServiceWrapper<T, E, S> {
+  _t: PhantomData<T>,
+  _e: PhantomData<E>,
+  s: Arc<S>,
 }
 
-impl GNmiImpl {
+impl<T, E, S> GnmiServiceWrapper<T, E, S>
+where
+  T: YangElement,
+  S: GnmiService<T, E>,
+  tonic::Status: From<E>,
+{
+  pub fn new(s: S) -> Self { Self { _t: PhantomData, _e: PhantomData, s: Arc::new(s) } }
+
   fn get_elements_after_path<'a>(
     elements_after_prefix: &'a [&dyn YangElement],
     path_elems: &'a [PathElem],
@@ -63,14 +74,15 @@ impl GNmiImpl {
   }
 
   fn get_subscribe_response<'a>(
+    data: &T,
     maybe_prefix: &'a Option<Path>,
     maybe_path: &'a Option<Path>,
   ) -> Result<SubscribeResponse, TonicStatus> {
-    let gpus_overview = get_gpus_overview()?;
+    // let gpus_overview = get_gpus_overview()?;
 
     let elements_after_prefix = match &maybe_prefix {
-      None => Ok(vec![gpus_overview.as_dyn()]),
-      Some(prefix) => gpus_overview.accept_path(&prefix.elem),
+      None => Ok(vec![data.as_dyn()]),
+      Some(prefix) => data.accept_path(&prefix.elem),
     }?;
 
     let elements_after_path = match maybe_path {
@@ -101,7 +113,13 @@ impl GNmiImpl {
 }
 
 #[tonic::async_trait]
-impl GNmi for GNmiImpl {
+impl<T, E, S> GNmi for GnmiServiceWrapper<T, E, S>
+where
+  T: YangElement + Send + Sync + 'static,
+  E: Send + Sync + 'static,
+  S: GnmiService<T, E> + Send + Sync + 'static,
+  tonic::Status: From<E>,
+{
   async fn capabilities(
     &self,
     _request: Request<CapabilityRequest>,
@@ -109,7 +127,7 @@ impl GNmi for GNmiImpl {
     let cap_response = CapabilityResponse {
       g_nmi_version: "0.10.0".to_string(),
       supported_encodings: vec![Encoding::Json.into()],
-      supported_models: self.supported_models.clone(),
+      supported_models: S::supported_models().clone(),
       extension: vec![],
     };
 
@@ -117,26 +135,32 @@ impl GNmi for GNmiImpl {
   }
 
   async fn get(&self, request: Request<GetRequest>) -> TonicResult<GetResponse> {
-    let get_request = request.into_inner();
+    debug!("Got GET request: {:?}", request.get_ref());
 
-    debug!("Got GET request: {get_request:?}");
+    let _requested_data_type = request.get_ref().r#type();
+    let _requested_encoding = request.get_ref().encoding();
 
     let GetRequest {
-      prefix: maybe_prefix, path: paths, r#type: _, encoding: _, use_models: _, ..
-    } = &get_request;
+      prefix: maybe_prefix,
+      path: paths,
+      r#type: _,
+      encoding: _,
+      use_models: _,
+      extension: _,
+    } = request.get_ref();
 
-    let gpus_overview = get_gpus_overview()?;
+    let data = self.s.self_get_data()?;
 
     let elements_after_prefix = match maybe_prefix {
-      None => Ok(vec![gpus_overview.as_dyn()]),
-      Some(prefix) => gpus_overview.accept_path(&prefix.elem),
+      None => Ok(vec![data.as_dyn()]),
+      Some(prefix) => data.accept_path(&prefix.elem),
     }?;
 
     let timestamp = get_timestamp();
 
     let notification = paths
       .iter()
-      .map(|path| Self::get_updates_for_path(&elements_after_prefix, &path))
+      .map(|path| Self::get_updates_for_path(&elements_after_prefix, path))
       .collect::<Result<Vec<_>, _>>()
       .into_iter()
       .flatten()
@@ -152,7 +176,7 @@ impl GNmi for GNmiImpl {
   }
 
   async fn set(&self, request: Request<SetRequest>) -> TonicResult<SetResponse> {
-    debug!("Ignoring set request: {request:?}");
+    debug!("Ignoring set request: {:?}", request.get_ref());
 
     Err(TonicStatus::unimplemented("No set operation is supported!"))
   }
@@ -161,9 +185,9 @@ impl GNmi for GNmiImpl {
 
   async fn subscribe(
     &self,
-    request: Request<Streaming<SubscribeRequest>>,
+    mut request: Request<Streaming<SubscribeRequest>>,
   ) -> TonicResult<Self::SubscribeStream> {
-    let mut request_stream = request.into_inner();
+    let request_stream = request.get_mut();
 
     // TODO: ignores all but the first request!
     let Some(SubscribeRequest { request: Some(request), .. }) = request_stream.message().await?
@@ -183,8 +207,9 @@ impl GNmi for GNmiImpl {
 
     match subscription_list.mode() {
       Mode::Once => {
+        let data = self.s.self_get_data()?;
         let responses = subscription_list.subscription.into_iter().map(move |subscription| {
-          Self::get_subscribe_response(&subscription_list.prefix, &subscription.path)
+          Self::get_subscribe_response(&data, &subscription_list.prefix, &subscription.path)
         });
 
         Ok(Response::new(Box::pin(tokio_stream::iter(responses)) as Self::SubscribeStream))
@@ -203,18 +228,24 @@ impl GNmi for GNmiImpl {
           let interval_duration =
             if sample_interval == 0 { DEFAULT_SAMPLE_INTERVAL_NANOS } else { sample_interval };
 
+          let inner = Arc::clone(&self.s);
+
           tokio::spawn(async move {
             let mut interval = tokio::time::interval(Duration::from_nanos(interval_duration));
 
             loop {
               interval.tick().await;
+              let data = inner.self_get_data()?;
 
-              let subscribe_response = Self::get_subscribe_response(&maybe_prefix, &maybe_path);
+              let subscribe_response =
+                Self::get_subscribe_response(&data, &maybe_prefix, &maybe_path);
 
               if tx.send(subscribe_response).await.is_err() {
                 break;
               }
             }
+
+            Ok::<(), tonic::Status>(())
           });
         }
 

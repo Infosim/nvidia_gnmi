@@ -1,7 +1,9 @@
 mod cli_args;
 mod gnmi_impl;
+mod gnmi_service;
 mod gpus_overview;
 mod model;
+mod nvidia_gpu_gnmi_server;
 
 use clap::Parser;
 use log::{error, warn};
@@ -11,9 +13,11 @@ use tonic::{
   service::Interceptor,
   transport::{Identity, Server, ServerTlsConfig},
 };
-use yang_model::gnmi::{ModelData, g_nmi_server::GNmiServer};
+use yang_model::gnmi::g_nmi_server::GNmiServer;
 
-use crate::{cli_args::CliArgs, gnmi_impl::GNmiImpl};
+use crate::{
+  cli_args::CliArgs, gnmi_impl::GnmiServiceWrapper, nvidia_gpu_gnmi_server::NvidiaGpuGnmiServer,
+};
 
 const PORT: u16 = 57400;
 
@@ -66,16 +70,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
   // Parse CLI arguments
   let CliArgs { username, password, tls_files_folder } = CliArgs::parse();
 
-  // Define supported models
-  let supported_models = vec![ModelData {
-    name: "nvidia_gnmi".to_string(),
-    organization: "infosim.net".to_string(),
-    version: "0.0.1".to_string(),
-  }];
-
   // Create GNMI server with interceptor
   let service = GNmiServer::with_interceptor(
-    GNmiImpl { supported_models },
+    GnmiServiceWrapper::new(NvidiaGpuGnmiServer),
     LoginInterceptor { username, password },
   );
 
