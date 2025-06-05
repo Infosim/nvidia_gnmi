@@ -29,7 +29,7 @@ fn get_timestamp() -> i64 {
 pub struct GnmiServiceWrapper<T, E, S> {
   _t: PhantomData<T>,
   _e: PhantomData<E>,
-  s: Arc<S>,
+  _s: Arc<S>,
 }
 
 impl<T, E, S> GnmiServiceWrapper<T, E, S>
@@ -38,7 +38,7 @@ where
   S: GnmiService<T, E>,
   tonic::Status: From<E>,
 {
-  pub fn new(s: S) -> Self { Self { _t: PhantomData, _e: PhantomData, s: Arc::new(s) } }
+  pub fn new(s: S) -> Self { Self { _t: PhantomData, _e: PhantomData, _s: Arc::new(s) } }
 
   fn get_elements_after_path<'a>(
     elements_after_prefix: &'a [&dyn YangElement],
@@ -149,7 +149,7 @@ where
       extension: _,
     } = request.get_ref();
 
-    let data = self.s.self_get_data()?;
+    let data = self._s.self_get_data()?;
 
     let elements_after_prefix = match maybe_prefix {
       None => Ok(vec![data.as_dyn()]),
@@ -207,7 +207,7 @@ where
 
     match subscription_list.mode() {
       Mode::Once => {
-        let data = self.s.self_get_data()?;
+        let data = self._s.self_get_data()?;
         let responses = subscription_list.subscription.into_iter().map(move |subscription| {
           Self::get_subscribe_response(&data, &subscription_list.prefix, &subscription.path)
         });
@@ -228,13 +228,14 @@ where
           let interval_duration =
             if sample_interval == 0 { DEFAULT_SAMPLE_INTERVAL_NANOS } else { sample_interval };
 
-          let inner = Arc::clone(&self.s);
+          let inner = Arc::clone(&self._s);
 
           tokio::spawn(async move {
             let mut interval = tokio::time::interval(Duration::from_nanos(interval_duration));
 
             loop {
               interval.tick().await;
+
               let data = inner.self_get_data()?;
 
               let subscribe_response =
