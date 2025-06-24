@@ -1,9 +1,6 @@
 mod cli_args;
 mod gnmi_impl;
 mod gnmi_service;
-mod gpus_overview;
-mod model;
-mod nvidia_gpu_gnmi_server;
 
 use clap::Parser;
 use log::{error, warn};
@@ -13,11 +10,10 @@ use tonic::{
   service::Interceptor,
   transport::{Identity, Server, ServerTlsConfig},
 };
-use yang_model::gnmi::g_nmi_server::GNmiServer;
+use yang_model::{YangElement, gnmi::g_nmi_server::GNmiServer};
 
-use crate::{
-  cli_args::CliArgs, gnmi_impl::GnmiServiceWrapper, nvidia_gpu_gnmi_server::NvidiaGpuGnmiServer,
-};
+pub use crate::gnmi_service::GnmiService;
+use crate::{cli_args::CliArgs, gnmi_impl::GnmiServiceWrapper};
 
 const PORT: u16 = 57400;
 
@@ -57,8 +53,12 @@ impl Interceptor for LoginInterceptor {
   }
 }
 
-#[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
+pub async fn serve<T, E, S>(wrapped: S) -> Result<(), Box<dyn std::error::Error>>
+where
+  T: YangElement + Send + Sync + 'static,
+  E: Send + Sync + 'static,
+  S: GnmiService<T, E> + Send + Sync + 'static,
+  tonic::Status: From<E>, {
   // Initialize logger
   env_logger::init();
 
@@ -72,7 +72,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
   // Create GNMI server with interceptor
   let service = GNmiServer::with_interceptor(
-    GnmiServiceWrapper::new(NvidiaGpuGnmiServer),
+    GnmiServiceWrapper::new(wrapped),
     LoginInterceptor { username, password },
   );
 

@@ -1,7 +1,7 @@
+use gnmi_server::GnmiService;
 use yang_model::gnmi::ModelData;
 
 use crate::{
-  gnmi_service::GnmiService,
   gpus_overview::{NvidiaSmiError, NvidiaSmiResult, get_gpus_overview},
   model::GpusOverview,
 };
