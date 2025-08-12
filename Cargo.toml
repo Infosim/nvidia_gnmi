@@ -4,3 +4,5 @@ members = ["yang_macros", "yang_model", "gnmi_server"]
 
 [workspace.dependencies]
 log = { version = "0.4.27", features = ["kv", "kv_std", "kv_serde"] }
+
+tonic = { version = "0.14.1", features = ["_tls-any"] }

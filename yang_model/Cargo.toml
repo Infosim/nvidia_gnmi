@@ -5,12 +5,14 @@ edition = "2024"
 
 [dependencies]
 log = { workspace = true }
-prost = "0.13.5"
-prost-types = "0.13.5"
+prost = "0.14.1"
+prost-types = "0.14.1"
 serde_json = "1.0.140"
 tap = "1.0.1"
-tonic = "0.13.1"
+tonic = { workspace = true }
+tonic-prost = "0.14.1"
 yang_macros = { path = "../yang_macros" }
 
 [build-dependencies]
-tonic-build = "0.13.1"
+tonic-prost-build = "0.14.1"
+tonic-build = "0.14.1"
