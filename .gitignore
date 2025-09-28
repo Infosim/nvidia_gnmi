@@ -4,3 +4,6 @@ tarpaulin-report.html
 
 # self signed tls certificate
 tls/
+
+# IDE
+.idea/

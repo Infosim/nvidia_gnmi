@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<external lifecycle="production" templatetype="default" xmlns="http://www.infosim.net/template"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.infosim.net/template http://xml.infosim.net/schema/external-template.xsd">
+  <name>GPU Telemetry External</name>
+  <version>1</version>
+  <output>
+    <name>GPU Utilization</name>
+    <unit>%</unit>
+    <mon default="false"/>
+    <id>1</id>
+  </output>
+  <output>
+    <name>Temperature</name>
+    <unit>C</unit>
+    <mon default="false"/>
+    <id>2</id>
+  </output>
+  <output>
+    <name>Fan Speed</name>
+    <unit>%</unit>
+    <mon default="false"/>
+    <id>3</id>
+  </output>
+  <!-- memory -->
+  <!--
+  <output>
+    <name>Total Memory</name>
+    <unit>MB</unit>
+    <mon default="false"/>
+    <id>4</id>
+  </output>
+  -->
+  <output>
+    <name>Reserved Memory</name>
+    <unit>MB</unit>
+    <mon default="false"/>
+    <id>5</id>
+  </output>
+  <output>
+    <name>Used Memory</name>
+    <unit>MB</unit>
+    <mon default="false"/>
+    <id>6</id>
+  </output>
+  <output>
+    <name>Free Memory</name>
+    <unit>MB</unit>
+    <mon default="false"/>
+    <id>7</id>
+  </output>
+  <output>
+    <name>Memory Utilization</name>
+    <unit>%</unit>
+    <mon default="false"/>
+    <id>8</id>
+  </output>
+  <!-- power -->
+  <output>
+    <name>Current Power Draw</name>
+    <unit>W</unit>
+    <mon default="false"/>
+    <id>9</id>
+  </output>
+  <!--
+  <output>
+    <name>Max Power Draw</name>
+    <unit>W</unit>
+    <mon default="false"/>
+    <id>10</id>
+  </output>
+  -->
+  <!-- pcie_link -->
+  <output>
+    <name>Current PCIE Gen</name>
+    <unit>#</unit>
+    <mon default="false"/>
+    <id>11</id>
+  </output>
+  <!--
+  <output>
+    <name>Max PCIE Gen</name>
+    <unit>#</unit>
+    <mon default="false"/>
+    <id>12</id>
+  </output>
+  -->
+  <output>
+    <name>Current PCIE Line Width</name>
+    <unit>#</unit>
+    <mon default="false"/>
+    <id>13</id>
+  </output>
+  <!--
+  <output>
+    <name>Max PCIE Line Width</name>
+    <unit>#</unit>
+    <mon default="false"/>
+    <id>14</id>
+  </output>
+  -->
+</external>

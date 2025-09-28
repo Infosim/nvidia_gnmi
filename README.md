@@ -25,3 +25,7 @@ cargo build --release
 # build with cross for improved compatibility
 cross build --target x856_64-unknown-linux-gnu --release
 ```
+
+## Integration into StableNet
+
+See [StableNet Deployment](./stablenet_deployment/README.md)
