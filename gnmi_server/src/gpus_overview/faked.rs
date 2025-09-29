@@ -12,11 +12,7 @@ pub fn get_gpus_overview() -> NvidiaSmiResult<GpusOverview> {
     gpus: YangList {
       key_name: "pci_bus_id",
       child_name: "gpu",
-      children: vec![
-        Gpu::sample_rtx_4090("0x21"),
-        Gpu::sample_rtx_4000_ada("0xC1"),
-        Gpu::sample_rtx_4000_ada("0xE1"),
-      ],
+      children: vec![Gpu::sample_rtx_4090("0x21"), Gpu::sample_rtx_4000_ada("0xC1")],
     },
   })
 }

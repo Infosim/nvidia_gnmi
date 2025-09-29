@@ -24,7 +24,10 @@ impl<T: YangContainer + std::fmt::Debug> YangElement for YangList<T> {
       return Err(YangError::InvalidListChildName { gotten: name, expected: self.child_name });
     }
 
-    if let Some(key_value) = key.get(self.key_name) {
+    // None -> no (matching?) key was provided...
+    if let Some(key_value) = key.get(self.key_name)
+      && key_value != "*"
+    {
       // get child container with correct key!
 
       for yang_container in &self.children {

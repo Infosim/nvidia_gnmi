@@ -50,14 +50,13 @@ impl GNmiImpl {
 
     for element_after_prefix in elements_after_prefix {
       for element_after_path in element_after_prefix.accept_path(&path.elem)? {
+        // FIXME: "edit" path in accept_path to include identifier for list elements?
         let val = element_after_path.get_value();
         let path = Some(path.clone());
 
         updates.push(Update { val, path, ..Update::default() });
       }
     }
-
-    debug!("New updates: {updates:?}");
 
     Ok(updates)
   }
@@ -121,9 +120,13 @@ impl GNmi for GNmiImpl {
 
     debug!("Got GET request: {get_request:?}");
 
-    let GetRequest {
-      prefix: maybe_prefix, path: paths, r#type: _, encoding: _, use_models: _, ..
-    } = &get_request;
+    match get_request.encoding() {
+      Encoding::Json | Encoding::JsonIetf => Ok(()),
+      _ => Err(TonicStatus::unimplemented("Only JSON or JSON_IETF supported!")),
+    }?;
+
+    let GetRequest { prefix: maybe_prefix, path: paths, r#type: _, use_models: _, .. } =
+      &get_request;
 
     let gpus_overview = get_gpus_overview()?;
 

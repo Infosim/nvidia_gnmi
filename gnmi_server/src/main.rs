@@ -84,12 +84,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
   if let Some(tls_files_folder) = tls_files_folder {
     // Load TLS certificate and key
-    let identiy = Identity::from_pem(
+    let identity = Identity::from_pem(
       std::fs::read_to_string(tls_files_folder.join("server.pem"))?,
       std::fs::read_to_string(tls_files_folder.join("server.key"))?,
     );
 
-    let tls_config = ServerTlsConfig::new().identity(identiy);
+    let tls_config = ServerTlsConfig::new().identity(identity);
 
     server = server.tls_config(tls_config)?;
   };
