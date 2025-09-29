@@ -1,6 +1,7 @@
 use serde_json::Value as JsonValue;
 
 use super::{YangElement, YangResult};
+use crate::element::WalkPathResult;
 use crate::{
   YangError,
   gnmi::{PathElem, TypedValue},
@@ -13,19 +14,20 @@ pub struct YangLeaf<T: YangLeafLike>(pub T);
 impl<T: YangLeafLike + 'static + std::fmt::Debug> YangElement for YangLeaf<T> {
   fn as_dyn(&self) -> &dyn YangElement { self }
 
-  fn check_list_key(&self, key_value: &str) -> bool { self.0.check_value(key_value) }
-
   fn walk_path<'a>(
     &'a self,
+    _walked_path: Vec<PathElem>,
     head: &'a PathElem,
     tail: &'a [PathElem],
-  ) -> YangResult<'a, Vec<&'a dyn YangElement>> {
+  ) -> YangResult<'a, Vec<WalkPathResult<'a>>> {
     Err(YangError::EmptyPathExpected { head, tail })
   }
 
   fn get_value(&self) -> Option<TypedValue> { Some(self.0.get_value()) }
 
   fn get_json_value(&self) -> JsonValue { self.0.get_json_value() }
+
+  fn check_list_key(&self, key_value: &str) -> bool { self.0.check_value(key_value) }
 }
 
 impl From<&str> for YangLeaf<String> {

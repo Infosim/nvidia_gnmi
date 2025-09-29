@@ -7,7 +7,7 @@ use log::debug;
 use tokio_stream::wrappers::ReceiverStream;
 use tonic::{Request, Response, Status as TonicStatus, Streaming, codegen::tokio_stream::Stream};
 use yang_model::{
-  YangElement, YangResult,
+  WalkPathResult, YangElement, YangResult,
   gnmi::{
     g_nmi_server::GNmi, subscribe_request::Request as InnerSubscribeRequest,
     subscribe_response::Response::Update as SubscribeUpdate, subscription_list::Mode, *,
@@ -30,31 +30,35 @@ pub struct GNmiImpl {
 
 impl GNmiImpl {
   fn get_elements_after_path<'a>(
-    elements_after_prefix: &'a [&dyn YangElement],
+    elements_after_prefix: &'a [WalkPathResult<'a>],
     path_elems: &'a [PathElem],
-  ) -> YangResult<'a, Vec<&'a dyn YangElement>> {
+  ) -> YangResult<'a, Vec<WalkPathResult<'a>>> {
     let mut elements_after_path = Vec::new();
 
-    for element_after_prefix in elements_after_prefix {
-      elements_after_path.extend(element_after_prefix.accept_path(path_elems)?);
+    for (walked_path, element_after_prefix) in elements_after_prefix {
+      elements_after_path
+        .extend(element_after_prefix.accept_path(walked_path.clone(), path_elems)?);
     }
 
     Ok(elements_after_path)
   }
 
   fn get_updates_for_path<'a>(
-    elements_after_prefix: &'a [&dyn YangElement],
+    elements_after_prefix: &'a [WalkPathResult<'a>],
     path: &'a Path,
   ) -> YangResult<'a, Vec<Update>> {
     let mut updates = Vec::new();
 
-    for element_after_prefix in elements_after_prefix {
-      for element_after_path in element_after_prefix.accept_path(&path.elem)? {
+    for (walked_path, element_after_prefix) in elements_after_prefix {
+      for (walked_path, element_after_path) in
+        element_after_prefix.accept_path(walked_path.clone(), &path.elem)?
+      {
         // FIXME: "edit" path in accept_path to include identifier for list elements?
-        let val = element_after_path.get_value();
-        let path = Some(path.clone());
-
-        updates.push(Update { val, path, ..Update::default() });
+        updates.push(Update {
+          val: element_after_path.get_value(),
+          path: Some(Path { elem: walked_path.clone(), ..Path::default() }),
+          ..Update::default()
+        });
       }
     }
 
@@ -68,8 +72,8 @@ impl GNmiImpl {
     let gpus_overview = get_gpus_overview()?;
 
     let elements_after_prefix = match &maybe_prefix {
-      None => Ok(vec![gpus_overview.as_dyn()]),
-      Some(prefix) => gpus_overview.accept_path(&prefix.elem),
+      None => Ok(vec![(Vec::new(), gpus_overview.as_dyn())]),
+      Some(prefix) => gpus_overview.accept_path(Vec::new(), &prefix.elem),
     }?;
 
     let elements_after_path = match maybe_path {
@@ -79,10 +83,10 @@ impl GNmiImpl {
 
     let mut update = Vec::new();
 
-    for element_after_path in elements_after_path {
+    for (walked_path, element_after_path) in elements_after_path {
       update.push(Update {
         val: element_after_path.get_value(),
-        path: maybe_path.clone(),
+        path: Some(Path { elem: walked_path.clone(), ..Path::default() }),
         ..Update::default()
       });
     }
@@ -118,8 +122,6 @@ impl GNmi for GNmiImpl {
   async fn get(&self, request: Request<GetRequest>) -> TonicResult<GetResponse> {
     let get_request = request.into_inner();
 
-    debug!("Got GET request: {get_request:?}");
-
     match get_request.encoding() {
       Encoding::Json | Encoding::JsonIetf => Ok(()),
       _ => Err(TonicStatus::unimplemented("Only JSON or JSON_IETF supported!")),
@@ -131,8 +133,8 @@ impl GNmi for GNmiImpl {
     let gpus_overview = get_gpus_overview()?;
 
     let elements_after_prefix = match maybe_prefix {
-      None => Ok(vec![gpus_overview.as_dyn()]),
-      Some(prefix) => gpus_overview.accept_path(&prefix.elem),
+      None => Ok(vec![(Vec::new(), gpus_overview.as_dyn())]),
+      Some(prefix) => gpus_overview.accept_path(Vec::new(), &prefix.elem),
     }?;
 
     let timestamp = get_timestamp();

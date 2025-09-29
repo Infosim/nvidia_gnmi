@@ -1,4 +1,4 @@
-use yang_model::{YangContainer, YangLeaf, YangList};
+use yang_model::{YangContainer, YangLeaf, YangList, YangListContainer};
 
 #[derive(Debug, YangContainer)]
 pub struct Memory {
@@ -33,6 +33,10 @@ pub struct Gpu {
   pub memory: Memory,
   pub power: Power,
   pub pcie_link: PcieLink,
+}
+
+impl YangListContainer for Gpu {
+  fn get_key(&self) -> &str { &self.pci_bus_id.0 }
 }
 
 #[derive(Debug, YangContainer)]

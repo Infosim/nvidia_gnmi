@@ -19,8 +19,8 @@ pub use yang_macros::YangContainer;
 
 pub use self::{
   container::YangContainer,
-  element::YangElement,
+  element::{WalkPathResult, YangElement},
   error::{YangError, YangResult},
   leaf::YangLeaf,
-  list::YangList,
+  list::{YangList, YangListContainer},
 };

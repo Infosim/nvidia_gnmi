@@ -1,25 +1,33 @@
+use std::collections::HashMap;
+
 use log::{error, warn};
 use serde_json::Value as JsonValue;
 use tap::TapFallible;
 
 use super::{YangContainer, YangElement, YangError, YangResult};
-use crate::gnmi::{PathElem, TypedValue, typed_value};
+use crate::element::WalkPathResult;
+use crate::gnmi::{typed_value, PathElem, TypedValue};
 
 #[derive(Debug)]
-pub struct YangList<T: YangContainer> {
+pub struct YangList<T> {
   pub key_name: &'static str,
   pub child_name: &'static str,
   pub children: Vec<T>,
 }
 
-impl<T: YangContainer + std::fmt::Debug> YangElement for YangList<T> {
+pub trait YangListContainer: YangContainer {
+  fn get_key(&self) -> &str;
+}
+
+impl<T: YangListContainer + std::fmt::Debug> YangElement for YangList<T> {
   fn as_dyn(&self) -> &dyn YangElement { self }
 
   fn walk_path<'a>(
     &'a self,
+    walked_path: Vec<PathElem>,
     PathElem { name, key }: &'a PathElem,
     tail: &'a [PathElem],
-  ) -> YangResult<'a, Vec<&'a dyn YangElement>> {
+  ) -> YangResult<'a, Vec<WalkPathResult<'a>>> {
     if name != self.child_name {
       return Err(YangError::InvalidListChildName { gotten: name, expected: self.child_name });
     }
@@ -37,7 +45,15 @@ impl<T: YangContainer + std::fmt::Debug> YangElement for YangList<T> {
         };
 
         if child_key_value.check_list_key(key_value) {
-          return yang_container.accept_path(tail);
+          // FIXME: update walked_path!
+
+          let mut new_walked_path = walked_path.clone();
+          new_walked_path.push(PathElem {
+            name: name.to_string(),
+            key: HashMap::from([(self.key_name.to_string(), key_value.to_string())]),
+          });
+
+          return yang_container.accept_path(new_walked_path, tail);
         }
       }
 
@@ -50,7 +66,15 @@ impl<T: YangContainer + std::fmt::Debug> YangElement for YangList<T> {
         self
           .children
           .iter()
-          .map(|child| -> YangResult<Vec<&dyn YangElement>> { child.accept_path(tail) })
+          .map(|child| {
+            let mut walked_path = walked_path.clone();
+            walked_path.push(PathElem {
+              name: name.to_string(),
+              key: HashMap::from([(self.key_name.to_string(), child.get_key().to_string())]),
+            });
+
+            child.accept_path(walked_path, tail)
+          })
           .collect::<Result<Vec<_>, _>>()?
           .into_iter()
           .flatten()
@@ -59,7 +83,7 @@ impl<T: YangContainer + std::fmt::Debug> YangElement for YangList<T> {
     }
   }
 
-  fn get_value(&self) -> Option<crate::gnmi::TypedValue> {
+  fn get_value(&self) -> Option<TypedValue> {
     let json_val = self.get_json_value();
 
     let str_json = serde_json::to_string(&json_val)

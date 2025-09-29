@@ -2,6 +2,7 @@ use log::{error, warn};
 use tap::TapFallible;
 
 use super::{YangElement, YangError, YangResult};
+use crate::element::WalkPathResult;
 use crate::gnmi::{PathElem, TypedValue, typed_value};
 
 pub trait YangContainer {
@@ -15,12 +16,18 @@ impl<T: YangContainer + std::fmt::Debug> YangElement for T {
 
   fn walk_path<'a>(
     &'a self,
+    walked_path: Vec<PathElem>,
     PathElem { name, key }: &'a PathElem,
     tail: &'a [PathElem],
-  ) -> YangResult<'a, Vec<&'a dyn YangElement>> {
+  ) -> YangResult<'a, Vec<WalkPathResult<'a>>> {
     if !key.is_empty() {
       warn!(key:serde; "Empty key for YangContainer expected, got {key:?}");
     }
+
+    // (&mut walked_path).push(PathElem { name, key });
+
+    let mut new_walked_path: Vec<PathElem> = walked_path.clone();
+    new_walked_path.push(PathElem { name: name.to_string(), key: key.clone() });
 
     self
       .get_value(name)
@@ -28,7 +35,7 @@ impl<T: YangContainer + std::fmt::Debug> YangElement for T {
         gotten: name,
         expected: self.get_field_names(),
       })?
-      .accept_path(tail)
+      .accept_path(new_walked_path, tail)
   }
 
   fn get_value(&self) -> Option<TypedValue> {
