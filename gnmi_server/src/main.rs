@@ -13,7 +13,7 @@ use tonic::{
 };
 use yang_model::gnmi::{ModelData, g_nmi_server::GNmiServer};
 
-use crate::{cli_args::CliArgs, gnmi_impl::GNmiImpl};
+use crate::{cli_args::CliArgs, gnmi_impl::GNmiImpl, gpus_overview::GpuSource};
 
 const PORT: u16 = 57400;
 
@@ -66,6 +66,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
   // Parse CLI arguments
   let CliArgs { username, password, tls_files_folder } = CliArgs::parse();
 
+  // Initialize NVML once for the lifetime of the server
+  let gpu_source = std::sync::Arc::new(GpuSource::init()?);
+
   // Define supported models
   let supported_models = vec![ModelData {
     name: "nvidia_gnmi".to_string(),
@@ -75,7 +78,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
   // Create GNMI server with interceptor
   let service = GNmiServer::with_interceptor(
-    GNmiImpl { supported_models },
+    GNmiImpl { supported_models, gpu_source },
     LoginInterceptor { username, password },
   );
 

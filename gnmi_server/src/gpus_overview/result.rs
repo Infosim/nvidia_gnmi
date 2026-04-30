@@ -1,55 +1,36 @@
-use std::{
-  io::Error as IOError,
-  num::{ParseFloatError, ParseIntError},
-};
-
-use csv::Error as CsvError;
 use log::error;
-
-pub type NvidiaSmiResult<T> = Result<T, NvidiaSmiError>;
+use nvml_wrapper::error::NvmlError;
 
 #[derive(Debug)]
-#[allow(dead_code)]
-pub enum NvidiaSmiError {
-  NoGPU,
-  IO(IOError),
-  Csv(CsvError),
-  CsvFieldMissing(&'static str),
-  ProcessCode,
-  ParseInt(ParseIntError),
-  ParseFloat(ParseFloatError),
+pub enum GpuError {
+  NvmlError(NvmlError),
 }
 
-impl std::fmt::Display for NvidiaSmiError {
+impl std::fmt::Display for GpuError {
   fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-    // FIXME: implement?
-    write!(f, "{:?}", self)
-  }
-}
-
-impl std::error::Error for NvidiaSmiError {
-  fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
     match self {
-      Self::Csv(err) => Some(err),
-      Self::IO(err) => Some(err),
-      Self::ParseInt(err) => Some(err),
-      Self::ParseFloat(err) => Some(err),
-      _ => None,
+      Self::NvmlError(err) => write!(f, "NVML error: {err}"),
     }
   }
 }
 
-impl From<IOError> for NvidiaSmiError {
-  fn from(value: IOError) -> Self { Self::IO(value) }
+impl std::error::Error for GpuError {
+  fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+    match self {
+      Self::NvmlError(err) => Some(err),
+    }
+  }
 }
 
-impl From<CsvError> for NvidiaSmiError {
-  fn from(value: CsvError) -> Self { Self::Csv(value) }
+impl From<NvmlError> for GpuError {
+  fn from(value: NvmlError) -> Self {
+    Self::NvmlError(value)
+  }
 }
 
-impl From<NvidiaSmiError> for tonic::Status {
-  fn from(value: NvidiaSmiError) -> Self {
-    error!(value:err; "Error while querying nvidia-smi");
+impl From<GpuError> for tonic::Status {
+  fn from(value: GpuError) -> Self {
+    error!(value:err; "Error while querying GPU data via NVML");
     Self::from_error(Box::new(value))
   }
 }

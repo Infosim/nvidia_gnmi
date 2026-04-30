@@ -1,11 +1,37 @@
 #[cfg(feature = "fake")]
 mod faked;
 #[cfg(not(feature = "fake"))]
-mod nvidia_smi;
+mod nvml;
 mod result;
 
-#[cfg(feature = "fake")]
-pub use self::faked::get_gpus_overview;
 #[cfg(not(feature = "fake"))]
-pub use self::nvidia_smi::get_gpus_overview;
-pub use self::result::NvidiaSmiResult;
+use nvml_wrapper::Nvml;
+
+pub use self::result::GpuError;
+
+use crate::model::GpusOverview;
+
+pub struct GpuSource {
+  #[cfg(not(feature = "fake"))]
+  nvml: Nvml,
+}
+
+impl GpuSource {
+  pub fn init() -> Result<Self, GpuError> {
+    Ok(Self {
+      #[cfg(not(feature = "fake"))]
+      nvml: Nvml::init()?,
+    })
+  }
+
+  pub fn get_gpus_overview(&self) -> Result<GpusOverview, GpuError> {
+    #[cfg(feature = "fake")]
+    {
+      faked::get_gpus_overview()
+    }
+    #[cfg(not(feature = "fake"))]
+    {
+      nvml::get_gpus_overview(&self.nvml)
+    }
+  }
+}

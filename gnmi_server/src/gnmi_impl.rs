@@ -1,5 +1,6 @@
 use std::{
   pin::Pin,
+  sync::Arc,
   time::{Duration, SystemTime},
 };
 
@@ -7,14 +8,14 @@ use log::debug;
 use tokio_stream::wrappers::ReceiverStream;
 use tonic::{Request, Response, Status as TonicStatus, Streaming, codegen::tokio_stream::Stream};
 use yang_model::{
-  WalkPathResult, YangElement, YangResult,
+  YangElement,
   gnmi::{
     g_nmi_server::GNmi, subscribe_request::Request as InnerSubscribeRequest,
     subscribe_response::Response::Update as SubscribeUpdate, subscription_list::Mode, *,
   },
 };
 
-use crate::gpus_overview::get_gpus_overview;
+use crate::gpus_overview::GpuSource;
 
 const DEFAULT_SAMPLE_INTERVAL_NANOS: u64 = 10_000_000_000;
 
@@ -24,80 +25,60 @@ fn get_timestamp() -> i64 {
   SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap().as_nanos().try_into().unwrap()
 }
 
+#[derive(Clone)]
 pub struct GNmiImpl {
   pub supported_models: Vec<ModelData>,
+  pub gpu_source: Arc<GpuSource>,
 }
 
 impl GNmiImpl {
-  fn get_elements_after_path<'a>(
-    elements_after_prefix: &'a [WalkPathResult<'a>],
-    path_elems: &'a [PathElem],
-  ) -> YangResult<'a, Vec<WalkPathResult<'a>>> {
-    let mut elements_after_path = Vec::new();
+  fn get_notification(
+    gpu_source: &GpuSource,
+    maybe_prefix: Option<&Path>,
+    maybe_path: Option<&Path>,
+  ) -> Result<Notification, TonicStatus> {
+    let gpus_overview = gpu_source.get_gpus_overview()?;
 
-    for (walked_path, element_after_prefix) in elements_after_prefix {
-      elements_after_path
-        .extend(element_after_prefix.accept_path(walked_path.clone(), path_elems)?);
-    }
-
-    Ok(elements_after_path)
-  }
-
-  fn get_updates_for_path<'a>(
-    elements_after_prefix: &'a [WalkPathResult<'a>],
-    path: &'a Path,
-  ) -> YangResult<'a, Vec<Update>> {
-    let mut updates = Vec::new();
-
-    for (walked_path, element_after_prefix) in elements_after_prefix {
-      for (walked_path, element_after_path) in
-        element_after_prefix.accept_path(walked_path.clone(), &path.elem)?
-      {
-        // FIXME: "edit" path in accept_path to include identifier for list elements?
-        updates.push(Update {
-          val: element_after_path.get_value(),
-          path: Some(Path { elem: walked_path.clone(), ..Path::default() }),
-          ..Update::default()
-        });
-      }
-    }
-
-    Ok(updates)
-  }
-
-  fn get_subscribe_response<'a>(
-    maybe_prefix: &'a Option<Path>,
-    maybe_path: &'a Option<Path>,
-  ) -> Result<SubscribeResponse, TonicStatus> {
-    let gpus_overview = get_gpus_overview()?;
-
-    let elements_after_prefix = match &maybe_prefix {
+    let after_prefix = match maybe_prefix {
       None => Ok(vec![(Vec::new(), gpus_overview.as_dyn())]),
-      Some(prefix) => gpus_overview.accept_path(Vec::new(), &prefix.elem),
+      Some(p) => gpus_overview.accept_path(Vec::new(), &p.elem),
     }?;
 
-    let elements_after_path = match maybe_path {
-      None => &elements_after_prefix,
-      Some(path) => &Self::get_elements_after_path(&elements_after_prefix, &path.elem)?,
+    let elements = match maybe_path {
+      None => after_prefix,
+      Some(p) => after_prefix
+        .iter()
+        .map(|(walked_path, el)| el.accept_path(walked_path.clone(), &p.elem))
+        .collect::<Result<Vec<_>, _>>()?
+        .into_iter()
+        .flatten()
+        .collect(),
     };
 
-    let mut update = Vec::new();
-
-    for (walked_path, element_after_path) in elements_after_path {
-      update.push(Update {
-        val: element_after_path.get_value(),
+    let update = elements
+      .iter()
+      .map(|(walked_path, el)| Update {
+        val: el.get_value(),
         path: Some(Path { elem: walked_path.clone(), ..Path::default() }),
         ..Update::default()
-      });
-    }
+      })
+      .collect();
 
+    Ok(Notification {
+      timestamp: get_timestamp(),
+      prefix: maybe_prefix.cloned(),
+      update,
+      ..Notification::default()
+    })
+  }
+
+  fn get_subscribe_response(
+    gpu_source: &GpuSource,
+    maybe_prefix: Option<&Path>,
+    maybe_path: Option<&Path>,
+  ) -> Result<SubscribeResponse, TonicStatus> {
     Ok(SubscribeResponse {
-      response: Some(SubscribeUpdate(Notification {
-        timestamp: get_timestamp(),
-        prefix: maybe_prefix.clone(),
-        update,
-        ..Notification::default()
-      })),
+      response: Some(SubscribeUpdate(Self::get_notification(gpu_source, maybe_prefix, maybe_path)?)),
       ..SubscribeResponse::default()
     })
   }
@@ -109,14 +90,12 @@ impl GNmi for GNmiImpl {
     &self,
     _request: Request<CapabilityRequest>,
   ) -> TonicResult<CapabilityResponse> {
-    let cap_response = CapabilityResponse {
+    Ok(Response::new(CapabilityResponse {
       g_nmi_version: "0.10.0".to_string(),
       supported_encodings: vec![Encoding::Json.into()],
       supported_models: self.supported_models.clone(),
       extension: vec![],
-    };
-
-    Ok(Response::new(cap_response))
+    }))
   }
 
   async fn get(&self, request: Request<GetRequest>) -> TonicResult<GetResponse> {
@@ -127,31 +106,12 @@ impl GNmi for GNmiImpl {
       _ => Err(TonicStatus::unimplemented("Only JSON or JSON_IETF supported!")),
     }?;
 
-    let GetRequest { prefix: maybe_prefix, path: paths, r#type: _, use_models: _, .. } =
-      &get_request;
-
-    let gpus_overview = get_gpus_overview()?;
-
-    let elements_after_prefix = match maybe_prefix {
-      None => Ok(vec![(Vec::new(), gpus_overview.as_dyn())]),
-      Some(prefix) => gpus_overview.accept_path(Vec::new(), &prefix.elem),
-    }?;
-
-    let timestamp = get_timestamp();
+    let GetRequest { prefix: maybe_prefix, path: paths, .. } = &get_request;
 
     let notification = paths
       .iter()
-      .map(|path| Self::get_updates_for_path(&elements_after_prefix, &path))
-      .collect::<Result<Vec<_>, _>>()
-      .into_iter()
-      .flatten()
-      .map(|update| Notification {
-        timestamp,
-        prefix: maybe_prefix.clone(),
-        update,
-        ..Notification::default()
-      })
-      .collect::<Vec<_>>();
+      .map(|path| Self::get_notification(&self.gpu_source, maybe_prefix.as_ref(), Some(path)))
+      .collect::<Result<Vec<_>, _>>()?;
 
     Ok(Response::new(GetResponse { notification, ..GetResponse::default() }))
   }
@@ -179,7 +139,7 @@ impl GNmi for GNmiImpl {
     debug!("Got subscribe_request::Request {request:?}");
 
     let subscription_list = match request {
-      InnerSubscribeRequest::Subscribe(subribe) => Ok(subribe),
+      InnerSubscribeRequest::Subscribe(subscribe) => Ok(subscribe),
       InnerSubscribeRequest::Poll(poll) => {
         debug!("Ignoring SUBSCRIBE with poll {poll:?}");
         Err(TonicStatus::unimplemented("Poll isn't supported yet!"))
@@ -188,8 +148,13 @@ impl GNmi for GNmiImpl {
 
     match subscription_list.mode() {
       Mode::Once => {
+        let gpu_source = Arc::clone(&self.gpu_source);
         let responses = subscription_list.subscription.into_iter().map(move |subscription| {
-          Self::get_subscribe_response(&subscription_list.prefix, &subscription.path)
+          Self::get_subscribe_response(
+            &gpu_source,
+            subscription_list.prefix.as_ref(),
+            subscription.path.as_ref(),
+          )
         });
 
         Ok(Response::new(Box::pin(tokio_stream::iter(responses)) as Self::SubscribeStream))
@@ -204,6 +169,7 @@ impl GNmi for GNmiImpl {
         for Subscription { path: maybe_path, sample_interval, .. } in subscriptions {
           let maybe_prefix = maybe_prefix.clone();
           let tx = tx.clone();
+          let gpu_source = Arc::clone(&self.gpu_source);
 
           let interval_duration =
             if sample_interval == 0 { DEFAULT_SAMPLE_INTERVAL_NANOS } else { sample_interval };
@@ -214,9 +180,13 @@ impl GNmi for GNmiImpl {
             loop {
               interval.tick().await;
 
-              let subscribe_response = Self::get_subscribe_response(&maybe_prefix, &maybe_path);
+              let response = Self::get_subscribe_response(
+                &gpu_source,
+                maybe_prefix.as_ref(),
+                maybe_path.as_ref(),
+              );
 
-              if tx.send(subscribe_response).await.is_err() {
+              if tx.send(response).await.is_err() {
                 break;
               }
             }

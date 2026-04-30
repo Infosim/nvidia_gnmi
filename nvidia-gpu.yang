@@ -127,19 +127,25 @@ module nvidia-gpu {
       config false;
 
       leaf current_draw {
-        type uint8;
+        type decimal64 {
+          fraction-digits 3;
+        }
+        units "Watts";
         mandatory true;
         config false;
         description
-          "Current power draw";
+          "Current power draw in watts.";
       }
 
       leaf limit {
-        type uint8;
+        type decimal64 {
+          fraction-digits 3;
+        }
+        units "Watts";
         mandatory true;
         config false;
         description
-          "Power draw limit";
+          "Power draw limit in watts.";
       }
     }
   }

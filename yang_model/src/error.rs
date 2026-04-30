@@ -29,7 +29,7 @@ pub type YangResult<'a, T> = Result<T, YangError<'a>>;
 
 impl From<YangError<'_>> for tonic::Status {
   fn from(yang_error: YangError) -> Self {
-    eprintln!("Internal yang error: {yang_error}");
-    tonic::Status::internal(format!("Internal error: {yang_error}!"))
+    log::error!("Internal YANG error: {yang_error}");
+    tonic::Status::internal(format!("Internal error: {yang_error}"))
   }
 }

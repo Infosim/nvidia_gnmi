@@ -1,14 +1,14 @@
 use yang_model::YangList;
 
 use crate::{
-  gpus_overview::NvidiaSmiResult,
+  gpus_overview::result::GpuError,
   model::{Gpu, GpusOverview},
 };
 
-pub fn get_gpus_overview() -> NvidiaSmiResult<GpusOverview> {
+pub fn get_gpus_overview() -> Result<GpusOverview, GpuError> {
   Ok(GpusOverview {
     driver_version: "535.247.01".into(),
-    count: 3.into(),
+    count: 2.into(),
     gpus: YangList {
       key_name: "pci_bus_id",
       child_name: "gpu",
