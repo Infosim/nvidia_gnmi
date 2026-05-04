@@ -1,0 +1,12 @@
+services:
+  nvidia_gnmi_server:
+    build: .
+    command: [ "-u", "${GNMI_USERNAME}", "-p", "${GNMI_PASSWORD}" ]
+    ports: [ "57400:57400" ]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count:  all
+              capabilities: [ gpu ]

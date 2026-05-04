@@ -2,8 +2,9 @@
 
 tarpaulin-report.html
 
-# self signed tls certificate
+# self signed tls certificate & env vars
 tls/
+.env
 
 # IDE
 .idea/
