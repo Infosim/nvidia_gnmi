@@ -4,18 +4,17 @@ version = "0.1.1"
 edition = "2024"
 
 [dependencies]
-clap = { version = "4.5.38", features = ["derive"] }
-env_logger = "0.11.8"
-lazy_static = { version = "1.5.0", optional = true }
+clap = { workspace = true, features = ["derive"] }
+env_logger = { workspace = true }
+lazy_static = { workspace = true, optional = true }
 log = { workspace = true }
-nvml-wrapper = "0.12.1"
-rand = { version = "0.9.1", optional = true }
-rand_distr = { version = "0.5.1", optional = true }
-rustls = "0.23.27"
-serde_json = "1.0.140"
-tokio = { version = "1.45.0", features = ["macros", "rt-multi-thread"] }
-tokio-stream = "0.1.17"
-tonic = { workspace = true }
+nvml-wrapper = { workspace = true }
+rand = { workspace = true, optional = true }
+rand_distr = { workspace = true, optional = true }
+rustls = { workspace = true }
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
+tokio-stream = { workspace = true }
+tonic = { workspace = true, features = ["_tls-any"] }
 yang_model = { path = "../yang_model" }
 
 [features]
