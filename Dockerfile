@@ -23,8 +23,8 @@ RUN touch yang_macros/src/lib.rs yang_model/src/lib.rs gnmi_server/src/main.rs \
 
 FROM debian:bookworm-slim
 
-COPY --from=builder /build/target/release/nvidia_gnmi_server /usr/local/bin/nvidia_gnmi_server
+COPY --from=builder /build/target/release/gpu_gnmi_server /usr/local/bin/gpu_gnmi_server
 
 EXPOSE 57400
 
-ENTRYPOINT ["nvidia_gnmi_server"]
+ENTRYPOINT ["gpu_gnmi_server"]

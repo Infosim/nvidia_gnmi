@@ -1,0 +1,308 @@
+module gpu {
+  yang-version 1.1;
+  namespace "http://infosim.net/gpu-gnmi";
+  prefix gpu;
+
+  organization
+    "Infosim GmbH & Co. KG";
+  contact
+    "eyselein@infosim.net";
+  description
+    "A minimal YANG model for GPU telemetry (Nvidia and AMD).";
+
+  revision "2026-05-04" {
+    description
+      "Add typedefs for memory-mib, percentage, pcie-generation, power-watts.
+       Replace pci-bus-id with a pci-address string key and a pci-location
+       container exposing domain/bus/device/function as individual leaves.";
+  }
+
+  revision "2026-05-04" {
+    description
+      "Make fan-speed, power/limit, memory/reserved and driver-version
+       optional to support GPUs where these are unavailable (iGPUs,
+       fanless/workstation cards, AMD via sysfs).
+       Fix pci-bus-id type (string, not uint8).
+       Extend PCIe generation range to 6.
+       Fix fan-speed units.";
+  }
+
+  revision "2025-05-22" {
+    description
+      "Initial minimal model for GPU monitoring.";
+  }
+
+  // ── Typedefs ────────────────────────────────────────────────────────────────
+
+  typedef memory-mib {
+    type uint32;
+    units "MB";
+    description
+      "A memory quantity expressed in mebibytes.";
+  }
+
+  typedef percentage {
+    type uint8 {
+      range "0..100";
+    }
+    units "percent";
+    description
+      "A utilization or speed value in the range 0–100 percent.";
+  }
+
+  typedef pcie-generation {
+    type uint8 {
+      range "1..6";
+    }
+    description
+      "PCIe generation number (1 = Gen 1 / 2.5 GT/s through
+       6 = Gen 6 / 64 GT/s).";
+  }
+
+  typedef power-watts {
+    type decimal64 {
+      fraction-digits 3;
+    }
+    units "Watts";
+    description
+      "A power value in watts with milliwatt precision.";
+  }
+
+  // ── Groupings ────────────────────────────────────────────────────────────────
+
+  grouping memory {
+    container memory {
+      config false;
+
+      leaf total {
+        type memory-mib;
+        mandatory true;
+        config false;
+        description
+          "Total GPU memory.";
+      }
+
+      leaf used {
+        type memory-mib;
+        mandatory true;
+        config false;
+        description
+          "Used GPU memory.";
+      }
+
+      leaf reserved {
+        type memory-mib;
+        config false;
+        description
+          "Reserved GPU memory. Not available on all drivers.";
+      }
+
+      leaf free {
+        type memory-mib;
+        mandatory true;
+        config false;
+        description
+          "Free GPU memory.";
+      }
+
+      leaf utilization {
+        type percentage;
+        mandatory true;
+        config false;
+        description
+          "Current memory utilization.";
+      }
+    }
+  }
+
+  grouping pcie_link {
+    container pcie_link {
+      config false;
+
+      container generation {
+        config false;
+
+        leaf current {
+          type pcie-generation;
+          mandatory true;
+          config false;
+          description
+            "Current negotiated PCIe link generation.";
+        }
+
+        leaf max {
+          type pcie-generation;
+          mandatory true;
+          config false;
+          description
+            "Maximum supported PCIe link generation.";
+        }
+      }
+
+      container width {
+        config false;
+
+        leaf current {
+          type uint8 {
+            range "1..16";
+          }
+          mandatory true;
+          config false;
+          description
+            "Current negotiated PCIe link width (x1 / x2 / x4 / x8 / x16).";
+        }
+
+        leaf max {
+          type uint8 {
+            range "1..16";
+          }
+          mandatory true;
+          config false;
+          description
+            "Maximum supported PCIe link width.";
+        }
+      }
+    }
+  }
+
+  grouping power {
+    container power {
+      config false;
+
+      leaf current_draw {
+        type power-watts;
+        mandatory true;
+        config false;
+        description
+          "Current power draw.";
+      }
+
+      leaf limit {
+        type power-watts;
+        config false;
+        description
+          "Power draw limit. Not available on all cards.";
+      }
+    }
+  }
+
+  // ── Data tree ────────────────────────────────────────────────────────────────
+
+  container gpus {
+    config false;
+    description
+      "Top-level container for all GPUs in the system.";
+
+    leaf driver-version {
+      type string;
+      config false;
+      description
+        "Version of the GPU driver. Not available on all platforms.";
+    }
+
+    leaf count {
+      type uint8;
+      mandatory true;
+      config false;
+      description
+        "Number of GPUs present.";
+    }
+
+    list gpu {
+      key "pci-address";
+      config false;
+      description
+        "An individual GPU device, keyed by its canonical PCI address.";
+
+      leaf pci-address {
+        type string;
+        mandatory true;
+        description
+          "Canonical PCI address in domain:bus:device.function notation
+           (e.g. 0000:c4:00.0). Used as the list key.";
+      }
+
+      container pci-location {
+        config false;
+        description
+          "Parsed numeric components of the PCI address. Allows querying
+           individual fields (e.g. bus number) without string parsing.";
+
+        leaf domain {
+          type uint16;
+          mandatory true;
+          config false;
+          description
+            "PCI domain number (almost always 0).";
+        }
+
+        leaf bus {
+          type uint8;
+          mandatory true;
+          config false;
+          description
+            "PCI bus number (0–255).";
+        }
+
+        leaf device {
+          type uint8 {
+            range "0..31";
+          }
+          mandatory true;
+          config false;
+          description
+            "PCI device number within the bus.";
+        }
+
+        leaf function {
+          type uint8 {
+            range "0..7";
+          }
+          mandatory true;
+          config false;
+          description
+            "PCI function number. Typically 0 for discrete GPUs.";
+        }
+      }
+
+      leaf name {
+        type string;
+        mandatory true;
+        config false;
+        description
+          "Model name of the GPU.";
+      }
+
+      uses memory;
+
+      uses pcie_link;
+
+      uses power;
+
+      leaf utilization {
+        type percentage;
+        mandatory true;
+        config false;
+        description
+          "Current GPU compute utilization.";
+      }
+
+      leaf temperature {
+        type uint8;
+        units "Celsius";
+        mandatory true;
+        config false;
+        description
+          "Current GPU temperature.";
+      }
+
+      leaf fan-speed {
+        type percentage;
+        config false;
+        description
+          "Current fan speed. Not available on fanless or
+           passively-cooled GPUs.";
+      }
+    }
+  }
+}

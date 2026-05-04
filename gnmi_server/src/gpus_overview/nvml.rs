@@ -6,7 +6,7 @@ use nvml_wrapper::{
 use yang_model::YangList;
 
 use crate::gpus_overview::result::GpuError;
-use crate::model::{Gpu, GpusOverview, Memory, PcieLink, Power};
+use crate::model::{Gpu, GpusOverview, Memory, PciLocation, PcieLink, Power};
 
 pub fn get_gpus_overview(nvml: &Nvml) -> Result<GpusOverview, GpuError> {
   let driver_version = nvml.sys_driver_version()?;
@@ -19,22 +19,31 @@ pub fn get_gpus_overview(nvml: &Nvml) -> Result<GpusOverview, GpuError> {
       let MemoryInfo { total, used, free, reserved, .. } = device.memory_info()?;
       let Utilization { gpu: gpu_util, memory: memory_util } = device.utilization_rates()?;
 
+      let pci = device.pci_info()?;
+      let pci_location = PciLocation {
+        domain: (pci.domain as u16).into(),
+        bus: (pci.bus as u8).into(),
+        device: (pci.device as u8).into(),
+        function: 0u8.into(),
+      };
+
       Ok(Gpu {
-        pci_bus_id: format!("0x{:x}", device.pci_info()?.bus).into(),
+        pci_address: format!("{:04x}:{:02x}:{:02x}.0", pci.domain, pci.bus, pci.device).into(),
+        pci_location,
         name: device.name()?.into(),
         utilization: (gpu_util as u8).into(),
         temperature: (device.temperature(TemperatureSensor::Gpu)? as u8).into(),
-        fan_speed: (device.fan_speed(0).unwrap_or(0) as u8).into(),
+        fan_speed: Some((device.fan_speed(0).unwrap_or(0) as u8).into()),
         memory: Memory {
           total: ((total / 1_048_576) as u32).into(),
           used: ((used / 1_048_576) as u32).into(),
-          reserved: ((reserved / 1_048_576) as u32).into(),
+          reserved: Some(((reserved / 1_048_576) as u32).into()),
           free: ((free / 1_048_576) as u32).into(),
           utilization: (memory_util as u8).into(),
         },
         power: Power {
           current_draw: (device.power_usage()? as f64 / 1_000.0).into(),
-          limit: (device.power_management_limit()? as f64 / 1_000.0).into(),
+          limit: Some((device.power_management_limit()? as f64 / 1_000.0).into()),
         },
         pcie_link: PcieLink {
           current_gen: (device.current_pcie_link_gen()? as u8).into(),
@@ -47,8 +56,8 @@ pub fn get_gpus_overview(nvml: &Nvml) -> Result<GpusOverview, GpuError> {
     .collect::<Result<Vec<_>, GpuError>>()?;
 
   Ok(GpusOverview {
-    driver_version: driver_version.into(),
+    driver_version: Some(driver_version.into()),
     count: (device_count as u8).into(),
-    gpus: YangList { key_name: "pci_bus_id", child_name: "gpu", children: gpus },
+    gpus: YangList { key_name: "pci_address", child_name: "gpu", children: gpus },
   })
 }

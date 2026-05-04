@@ -35,5 +35,7 @@ pub trait YangElement: Debug {
 
   fn get_json_value(&self) -> JsonValue;
 
+  fn is_present(&self) -> bool { true }
+
   fn check_list_key(&self, _key_value: &str) -> bool { false }
 }

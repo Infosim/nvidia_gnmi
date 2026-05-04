@@ -59,9 +59,10 @@ pub fn derive_yang_container(input: TokenStream) -> TokenStream {
           }
 
           fn all_values(&self) -> Vec<(&'static str, &dyn yang_model::YangElement)> {
-              vec![
+              let all: Vec<(&'static str, &dyn yang_model::YangElement)> = vec![
                   #(#all_fields),*
-              ]
+              ];
+              all.into_iter().filter(|(_, v)| v.is_present()).collect()
           }
       }
   };

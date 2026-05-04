@@ -71,7 +71,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
   // Define supported models
   let supported_models = vec![ModelData {
-    name: "nvidia_gnmi".to_string(),
+    name: "gpu_gnmi".to_string(),
     organization: "infosim.net".to_string(),
     version: "0.0.1".to_string(),
   }];

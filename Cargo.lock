@@ -524,6 +524,24 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0cc23270f6e1808e30a928bdc84dea0b9b4136a8bc82338574f23baf47bbd280"
 
 [[package]]
+name = "gpu_gnmi_server"
+version = "0.1.1"
+dependencies = [
+ "clap",
+ "env_logger",
+ "lazy_static",
+ "log",
+ "nvml-wrapper",
+ "rand",
+ "rand_distr",
+ "rustls",
+ "tokio",
+ "tokio-stream",
+ "tonic",
+ "yang_model",
+]
+
+[[package]]
 name = "h2"
 version = "0.4.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -863,24 +881,6 @@ checksum = "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841"
 dependencies = [
  "autocfg",
  "libm",
-]
-
-[[package]]
-name = "nvidia_gnmi_server"
-version = "0.1.1"
-dependencies = [
- "clap",
- "env_logger",
- "lazy_static",
- "log",
- "nvml-wrapper",
- "rand",
- "rand_distr",
- "rustls",
- "tokio",
- "tokio-stream",
- "tonic",
- "yang_model",
 ]
 
 [[package]]

@@ -1,5 +1,5 @@
 services:
-  nvidia_gnmi_server:
+  gpu_gnmi_server:
     build: .
     command: [ "-u", "${GNMI_USERNAME}", "-p", "${GNMI_PASSWORD}" ]
     ports: [ "57400:57400" ]

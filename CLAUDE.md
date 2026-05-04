@@ -4,12 +4,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A gRPC/gNMI server that exposes Nvidia GPU telemetry. It listens on port 57400 (the standard gNMI port) and serves GPU metrics (memory, power, PCIe link, utilization) collected via the NVML library. It integrates with Infosim StableNet for monitoring.
+A gRPC/gNMI server that exposes GPU telemetry (Nvidia via NVML, AMD via sysfs). It listens on port 57400 (the standard gNMI port) and serves GPU metrics (memory, power, PCIe link, utilization). It integrates with Infosim StableNet for monitoring.
 
 ## Commands
 
 ```bash
-# Development build and run (requires Nvidia GPU + NVML)
+# Development build and run (requires an Nvidia GPU + NVML, or AMD GPU)
 cargo build
 cargo run -- -u <username> -p <password>
 
@@ -60,7 +60,7 @@ Defines the struct hierarchy:
 
 ```
 GpusOverview
-├── driver_version: YangLeaf<String>
+├── driver_version: Option<YangLeaf<String>>
 ├── count: YangLeaf<u8>
 └── gpus: YangList<Gpu>
     └── Gpu
@@ -77,7 +77,7 @@ All structs derive `YangContainer`. `Gpu` also implements `YangListContainer` (r
 
 Two implementations, selected at compile time via the `fake` feature:
 
-- **`nvidia_smi.rs`** (default): uses `nvml-wrapper` to query the actual NVML library.
+- **`nvml.rs`** (default): uses `nvml-wrapper` to query the actual NVML library.
 - **`faked.rs`** (`--features fake`): generates randomized data using `rand`/`rand_distr` for RTX 4000 Ada and RTX 4090 profiles. Useful for development without GPU hardware.
 
 ### gNMI server (`gnmi_server/src/gnmi_impl.rs`)
@@ -95,7 +95,7 @@ TLS is optional: if `--tls-files-folder` is passed, it loads `server.pem` and `s
 
 ## Adding new GPU metrics
 
-1. Add field(s) to the appropriate struct in `gnmi_server/src/model.rs` as `YangLeaf<T>`.
-2. Populate the field in `gnmi_server/src/gpus_overview/nvidia_smi.rs` using the `nvml-wrapper` API.
+1. Add field(s) to the appropriate struct in `gnmi_server/src/model.rs` as `YangLeaf<T>` (or `Option<YangLeaf<T>>` if not available on all hardware).
+2. Populate the field in `gnmi_server/src/gpus_overview/nvml.rs` using the `nvml-wrapper` API.
 3. Add fake values in `gnmi_server/src/gpus_overview/faked.rs` and the `sampled` module in `model.rs`.
-4. Update the YANG model `nvidia-gpu.yang` and the StableNet external template if needed.
+4. Update the YANG model `gpu.yang` and the StableNet external template if needed.

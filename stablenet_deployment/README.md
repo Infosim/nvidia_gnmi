@@ -131,7 +131,7 @@ When the agent has rebooted it starts to subscribe to the gnmi service.
   //
   "sources":           [
     {
-      "name":        "nvidia-gnmi",
+      "name":        "gpu-gnmi",
       "element-key": "",
       "properties":  [
         // gnmi -> path and origin
