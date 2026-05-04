@@ -5,7 +5,10 @@ use nvml_wrapper::{
 };
 use yang_model::YangList;
 
-use crate::gpus_overview::result::GpuError;
+use crate::gpus_overview::{BYTES_PER_MIB, result::GpuError};
+
+const MILLIWATTS_PER_WATT: u32 = 1_000;
+
 use crate::model::{Gpu, GpusOverview, Memory, PciLocation, PcieLink, Power};
 
 pub fn get_gpus_overview(nvml: &Nvml) -> Result<GpusOverview, GpuError> {
@@ -35,15 +38,15 @@ pub fn get_gpus_overview(nvml: &Nvml) -> Result<GpusOverview, GpuError> {
         temperature: (device.temperature(TemperatureSensor::Gpu)? as u8).into(),
         fan_speed: Some((device.fan_speed(0).unwrap_or(0) as u8).into()),
         memory: Memory {
-          total: ((total / 1_048_576) as u32).into(),
-          used: ((used / 1_048_576) as u32).into(),
-          reserved: Some(((reserved / 1_048_576) as u32).into()),
-          free: ((free / 1_048_576) as u32).into(),
+          total: ((total / BYTES_PER_MIB) as u32).into(),
+          used: ((used / BYTES_PER_MIB) as u32).into(),
+          reserved: Some(((reserved / BYTES_PER_MIB) as u32).into()),
+          free: ((free / BYTES_PER_MIB) as u32).into(),
           utilization: (memory_util as u8).into(),
         },
         power: Power {
-          current_draw: (device.power_usage()? as f64 / 1_000.0).into(),
-          limit: Some((device.power_management_limit()? as f64 / 1_000.0).into()),
+          current_draw: (device.power_usage()? as f64 / MILLIWATTS_PER_WATT as f64).into(),
+          limit: Some((device.power_management_limit()? as f64 / MILLIWATTS_PER_WATT as f64).into()),
         },
         pcie_link: PcieLink {
           current_gen: (device.current_pcie_link_gen()? as u8).into(),

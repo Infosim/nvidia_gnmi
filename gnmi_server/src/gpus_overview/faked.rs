@@ -5,9 +5,11 @@ use crate::{
   model::{Gpu, GpusOverview},
 };
 
+const FAKE_DRIVER_VERSION: &str = "535.247.01";
+
 pub fn get_gpus_overview() -> Result<GpusOverview, GpuError> {
   Ok(GpusOverview {
-    driver_version: Some("535.247.01".into()),
+    driver_version: Some(FAKE_DRIVER_VERSION.into()),
     count: 2.into(),
     gpus: YangList {
       key_name: "pci_address",

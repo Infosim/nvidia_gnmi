@@ -8,7 +8,7 @@ clap = { workspace = true, features = ["derive"] }
 env_logger = { workspace = true }
 lazy_static = { workspace = true, optional = true }
 log = { workspace = true }
-nvml-wrapper = { workspace = true }
+nvml-wrapper = { workspace = true, optional = true }
 rand = { workspace = true, optional = true }
 rand_distr = { workspace = true, optional = true }
 rustls = { workspace = true }
@@ -18,5 +18,6 @@ tonic = { workspace = true, features = ["_tls-any"] }
 yang_model = { path = "../yang_model" }
 
 [features]
-# default = ["fake"]
+default = ["nvml"]
+nvml = ["dep:nvml-wrapper"]
 fake = ["dep:rand", "dep:rand_distr", "dep:lazy_static"]
