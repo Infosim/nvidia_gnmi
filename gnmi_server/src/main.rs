@@ -73,7 +73,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
   let supported_models = vec![ModelData {
     name: "gpu_gnmi".to_string(),
     organization: "infosim.net".to_string(),
-    version: "0.0.1".to_string(),
+    version: "2026-05-04".to_string(),
   }];
 
   // Create GNMI server with interceptor

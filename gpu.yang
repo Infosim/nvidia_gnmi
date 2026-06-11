@@ -17,7 +17,7 @@ module gpu {
        container exposing domain/bus/device/function as individual leaves.";
   }
 
-  revision "2026-05-04" {
+  revision "2026-05-03" {
     description
       "Make fan-speed, power/limit, memory/reserved and driver-version
        optional to support GPUs where these are unavailable (iGPUs,

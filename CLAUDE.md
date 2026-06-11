@@ -99,3 +99,13 @@ TLS is optional: if `--tls-files-folder` is passed, it loads `server.pem` and `s
 2. Populate the field in `gnmi_server/src/gpus_overview/nvml.rs` using the `nvml-wrapper` API.
 3. Add fake values in `gnmi_server/src/gpus_overview/faked.rs` and the `sampled` module in `model.rs`.
 4. Update the YANG model `gpu.yang` and the StableNet external template if needed.
+
+## Updating the YANG model / schema version
+
+Whenever the data model changes (fields added/removed/changed in `gnmi_server/src/model.rs`), the following three things must be updated together in the same change:
+
+1. **`gpu.yang`** — add a new `revision` entry (dated, newest first) describing the change, and update the actual `container`/`leaf` definitions to match `model.rs`.
+2. **`gnmi_server/src/main.rs`** — set `ModelData.version` (in `supported_models`) to match the date of the newest `revision` in `gpu.yang`.
+3. The actual served data (`model.rs` + `nvml.rs`/`faked.rs`/`sampled`) — must stay in sync with the `gpu.yang` definitions, since `gpu.yang` is the schema documentation/source-of-truth even though it isn't served at runtime (see Architecture above).
+
+These three must never drift apart: the `ModelData.version` returned by `Capabilities` is a claim about which `gpu.yang` revision the live data tree conforms to.
