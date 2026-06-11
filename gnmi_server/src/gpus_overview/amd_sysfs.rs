@@ -9,7 +9,7 @@ use crate::gpus_overview::{BYTES_PER_MIB, result::GpuError};
 const AMD_VENDOR_ID: &str = "0x1002";
 const MICROWATTS_PER_WATT: u32 = 1_000_000;
 
-use crate::model::{Gpu, GpusOverview, Memory, PciLocation, PcieLink, Power};
+use crate::model::{Generation, Gpu, GpusOverview, Memory, PciLocation, PcieLink, Power, Width};
 
 // ── Static card info (discovered once at init) ───────────────────────────────
 
@@ -74,7 +74,7 @@ pub fn get_gpus_overview(cards: &[AmdCard]) -> Result<GpusOverview, GpuError> {
       let fan_speed = hwmon.as_ref().and_then(|h| {
         let rpm = read_sysfs_u64(&h.join("fan1_input"))?;
         let max = read_sysfs_u64(&h.join("fan1_max"))?;
-        if max > 0 { Some(((rpm * 100 / max) as u8).into()) } else { None }
+        (rpm * 100).checked_div(max).map(|v| (v as u8).into())
       });
 
       let power_draw = hwmon
@@ -117,16 +117,17 @@ pub fn get_gpus_overview(cards: &[AmdCard]) -> Result<GpusOverview, GpuError> {
         },
         power: Power { current_draw: power_draw.into(), limit: power_limit },
         pcie_link: PcieLink {
-          current_gen: read_pcie_gen(dev, "current_link_speed").unwrap_or(1).into(),
-          max_gen: read_pcie_gen(dev, "max_link_speed").unwrap_or(1).into(),
-          current_width: read_sysfs_u64(&dev.join("current_link_width"))
-            .map(|v| v as u8)
-            .unwrap_or(1)
-            .into(),
-          max_width: read_sysfs_u64(&dev.join("max_link_width"))
-            .map(|v| v as u8)
-            .unwrap_or(1)
-            .into(),
+          generation: Generation {
+            current: read_pcie_gen(dev, "current_link_speed").unwrap_or(1).into(),
+            max: read_pcie_gen(dev, "max_link_speed").unwrap_or(1).into(),
+          },
+          width: Width {
+            current: read_sysfs_u64(&dev.join("current_link_width"))
+              .map(|v| v as u8)
+              .unwrap_or(1)
+              .into(),
+            max: read_sysfs_u64(&dev.join("max_link_width")).map(|v| v as u8).unwrap_or(1).into(),
+          },
         },
       })
     })
@@ -212,10 +213,11 @@ fn lookup_pci_ids(vendor_id: u32, device_id: u32) -> Option<String> {
     }
     if !line.starts_with('\t') {
       in_vendor = line.starts_with(&vendor_prefix);
-    } else if in_vendor && !line.starts_with("\t\t") {
-      if let Some(name) = line.strip_prefix(&device_line_prefix) {
-        return Some(name.to_owned());
-      }
+    } else if in_vendor
+      && !line.starts_with("\t\t")
+      && let Some(name) = line.strip_prefix(&device_line_prefix)
+    {
+      return Some(name.to_owned());
     }
   }
   None

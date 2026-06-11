@@ -11,6 +11,7 @@ use nvml_wrapper::Nvml;
 
 pub use self::result::GpuError;
 
+#[cfg(not(feature = "fake"))]
 pub(super) const BYTES_PER_MIB: u64 = 1_048_576;
 
 use crate::model::GpusOverview;

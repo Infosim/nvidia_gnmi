@@ -9,7 +9,7 @@ use crate::gpus_overview::{BYTES_PER_MIB, result::GpuError};
 
 const MILLIWATTS_PER_WATT: u32 = 1_000;
 
-use crate::model::{Gpu, GpusOverview, Memory, PciLocation, PcieLink, Power};
+use crate::model::{Generation, Gpu, GpusOverview, Memory, PciLocation, PcieLink, Power, Width};
 
 pub fn get_gpus_overview(nvml: &Nvml) -> Result<GpusOverview, GpuError> {
   let driver_version = nvml.sys_driver_version()?;
@@ -49,10 +49,14 @@ pub fn get_gpus_overview(nvml: &Nvml) -> Result<GpusOverview, GpuError> {
           limit: Some((device.power_management_limit()? as f64 / MILLIWATTS_PER_WATT as f64).into()),
         },
         pcie_link: PcieLink {
-          current_gen: (device.current_pcie_link_gen()? as u8).into(),
-          max_gen: (device.max_pcie_link_gen()? as u8).into(),
-          current_width: (device.current_pcie_link_width()? as u8).into(),
-          max_width: (device.max_pcie_link_width()? as u8).into(),
+          generation: Generation {
+            current: (device.current_pcie_link_gen()? as u8).into(),
+            max: (device.max_pcie_link_gen()? as u8).into(),
+          },
+          width: Width {
+            current: (device.current_pcie_link_width()? as u8).into(),
+            max: (device.max_pcie_link_width()? as u8).into(),
+          },
         },
       })
     })

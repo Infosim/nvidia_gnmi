@@ -16,11 +16,21 @@ pub struct Power {
 }
 
 #[derive(Debug, YangContainer)]
+pub struct Generation {
+  pub current: YangLeaf<u8>,
+  pub max: YangLeaf<u8>,
+}
+
+#[derive(Debug, YangContainer)]
+pub struct Width {
+  pub current: YangLeaf<u8>,
+  pub max: YangLeaf<u8>,
+}
+
+#[derive(Debug, YangContainer)]
 pub struct PcieLink {
-  pub current_gen: YangLeaf<u8>,
-  pub max_gen: YangLeaf<u8>,
-  pub current_width: YangLeaf<u8>,
-  pub max_width: YangLeaf<u8>,
+  pub generation: Generation,
+  pub width: Width,
 }
 
 #[derive(Debug, YangContainer)]
@@ -117,10 +127,8 @@ mod sampled {
   impl Default for PcieLink {
     fn default() -> Self {
       Self {
-        current_gen: 1.into(),
-        max_gen: 4.into(),
-        current_width: 4.into(),
-        max_width: 16.into(),
+        generation: Generation { current: 1.into(), max: 4.into() },
+        width: Width { current: 4.into(), max: 16.into() },
       }
     }
   }
