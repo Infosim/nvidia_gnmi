@@ -108,4 +108,14 @@ Whenever the data model changes (fields added/removed/changed in `gnmi_server/sr
 2. **`gnmi_server/src/main.rs`** — set `ModelData.version` (in `supported_models`) to match the date of the newest `revision` in `gpu.yang`.
 3. The actual served data (`model.rs` + `nvml.rs`/`faked.rs`/`sampled`) — must stay in sync with the `gpu.yang` definitions, since `gpu.yang` is the schema documentation/source-of-truth even though it isn't served at runtime (see Architecture above).
 
+## Releasing / publishing the Docker image
+
+The image is published to a private registry at `10.30.50.92:5000` and pulled from there for deployments (see `docker-compose.yaml`, which uses `image:` rather than `build:`).
+
+When cutting a new release:
+
+1. Bump `version` in `gnmi_server/Cargo.toml`.
+2. Run `./build-and-push.sh` — it reads the version from `gnmi_server/Cargo.toml`, builds, and pushes both `<version>` and `latest` tags to the registry.
+3. Update the `image:` tag in `docker-compose.yaml` to match the new version.
+
 These three must never drift apart: the `ModelData.version` returned by `Capabilities` is a claim about which `gpu.yang` revision the live data tree conforms to.

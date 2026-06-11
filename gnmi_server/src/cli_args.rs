@@ -11,4 +11,6 @@ pub struct CliArgs {
   pub password: String,
   #[arg(short, long)]
   pub tls_files_folder: Option<PathBuf>,
+  #[arg(short = 'P', long, default_value_t = 57400)]
+  pub port: u16,
 }

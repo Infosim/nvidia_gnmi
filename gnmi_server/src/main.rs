@@ -15,8 +15,6 @@ use yang_model::gnmi::{ModelData, g_nmi_server::GNmiServer};
 
 use crate::{cli_args::CliArgs, gnmi_impl::GNmiImpl, gpus_overview::GpuSource};
 
-const PORT: u16 = 57400;
-
 #[derive(Clone)]
 struct LoginInterceptor {
   username: String,
@@ -64,7 +62,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     .expect("Failed to install crypto provider!");
 
   // Parse CLI arguments
-  let CliArgs { username, password, tls_files_folder } = CliArgs::parse();
+  let CliArgs { username, password, tls_files_folder, port } = CliArgs::parse();
 
   // Initialize NVML once for the lifetime of the server
   let gpu_source = std::sync::Arc::new(GpuSource::init()?);
@@ -98,7 +96,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
   };
 
   // Add service and start server
-  server.add_service(service).serve(([0, 0, 0, 0], PORT).into()).await?;
+  server.add_service(service).serve(([0, 0, 0, 0], port).into()).await?;
 
   Ok(())
 }
