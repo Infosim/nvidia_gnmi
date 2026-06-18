@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<discover lifecycle="production" xmlns="http://www.infosim.net/template"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.infosim.net/template http://xml.infosim.net/schema/autoconf.xsd">
+  <name>GPU External Measurements</name>
+  <version>1</version>
+
+  <!-- GPU server at 10.1.20.60 with 4 GPUs (2x RTX 4000 Ada + 2x RTX 4090) -->
+  <device ip="10.1.20.60" auto="false" discover="true" vendor="Nokia"
+      telemetryuser="infosim" telemetrypassword="StableNet!"
+      telemetryport="57400" telemetryoptions="encoding=json">
+    <external name="GPU Telemetry External" keydevice="$REF:device:resolved" keyx="0000:21:00.0">
+      <tagimport tagcategory="Measurement Category 0" value="GPU" tagmergetype="replace"/>
+    </external>
+    <external name="GPU Telemetry External" keydevice="$REF:device:resolved" keyx="0000:22:00.0">
+      <tagimport tagcategory="Measurement Category 0" value="GPU" tagmergetype="replace"/>
+    </external>
+    <external name="GPU Telemetry External" keydevice="$REF:device:resolved" keyx="0000:c1:00.0">
+      <tagimport tagcategory="Measurement Category 0" value="GPU" tagmergetype="replace"/>
+    </external>
+    <external name="GPU Telemetry External" keydevice="$REF:device:resolved" keyx="0000:c2:00.0">
+      <tagimport tagcategory="Measurement Category 0" value="GPU" tagmergetype="replace"/>
+    </external>
+  </device>
+</discover>

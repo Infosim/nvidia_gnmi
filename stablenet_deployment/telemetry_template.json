@@ -1,10 +1,11 @@
 {
-  "name": "Nvidia GPU GNMI Monitoring",
-  "version": 1,
+  "name": "GPU GNMI Monitoring",
+  "version": 2,
   "lifecycle": "testing",
   "type": "telegraf",
-  "description": "",
-  "target": "GPU Monitoring",
+  "description": "Collects GPU telemetry via gNMI from the nvidia_gnmi server",
+  "target": "GPU Telemetry External",
+  "target-type": "default",
   "vendor": "Nokia",
   "os": [
     {
@@ -14,8 +15,8 @@
   ],
   "sources": [
     {
-      "name": "nvidia-gnmi",
-      "element-key": "$['gpus']['gpu']['pci_bus_id']",
+      "name": "gpu-gnmi",
+      "element-key": "$['fields']['pci_address']",
       "properties": [
         {
           "key": "origin",
@@ -23,7 +24,7 @@
         },
         {
           "key": "path",
-          "value": "/qkd-link"
+          "value": "/gpus/gpu[pci_address=*]"
         }
       ]
     }
@@ -35,33 +36,35 @@
     }
   ],
   "measurement": {
-    "key-device": "",
-    "key-x": "GpuMonitoring",
-    "key-y": "Test",
+    "key-device": "$REF:device:resolved",
+    "key-x": "$['fields']['pci_address']",
+    "key-y": "",
     "key-z": "",
-    "measurement-name": "",
+    "measurement-name": "$['fields']['name']",
     "group": "Telemetry|GPU",
     "queries": [
-      {
-        "query": "$['fields']['utilization']",
-        "id": "util"
-      },
-      {
-        "query": "$['fields']['temperature']",
-        "id": "temp"
-      }
+      { "query": "$['fields']['utilization']", "id": "util" },
+      { "query": "$['fields']['temperature']", "id": "temp" },
+      { "query": "$['fields']['fan_speed']", "id": "fan" },
+      { "query": "$['fields']['memory/used']", "id": "mem_used" },
+      { "query": "$['fields']['memory/free']", "id": "mem_free" },
+      { "query": "$['fields']['memory/reserved']", "id": "mem_reserved" },
+      { "query": "$['fields']['memory/utilization']", "id": "mem_util" },
+      { "query": "$['fields']['power/current_draw']", "id": "power_draw" },
+      { "query": "$['fields']['pcie_link/generation/current']", "id": "pcie_gen" },
+      { "query": "$['fields']['pcie_link/width/current']", "id": "pcie_width" }
     ],
     "outputs": [
-      {
-        "id": 1,
-        "type": "absolute",
-        "value": "util"
-      },
-      {
-        "id": 2,
-        "type": "absolute",
-        "value": "temp"
-      }
+      { "id": 1,  "type": "absolute", "value": "util" },
+      { "id": 2,  "type": "absolute", "value": "temp" },
+      { "id": 3,  "type": "absolute", "value": "fan" },
+      { "id": 5,  "type": "absolute", "value": "mem_reserved" },
+      { "id": 6,  "type": "absolute", "value": "mem_used" },
+      { "id": 7,  "type": "absolute", "value": "mem_free" },
+      { "id": 8,  "type": "absolute", "value": "mem_util" },
+      { "id": 9,  "type": "absolute", "value": "power_draw" },
+      { "id": 11, "type": "absolute", "value": "pcie_gen" },
+      { "id": 13, "type": "absolute", "value": "pcie_width" }
     ]
   }
 }
