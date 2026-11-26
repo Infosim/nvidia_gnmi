@@ -89,7 +89,7 @@ Implements the gNMI `GNmi` trait (generated from `yang_model/proto/gnmi.proto`):
 - `subscribe` — supports `ONCE` mode (single snapshot) and `STREAM` mode (spawns a tokio task per subscription at the requested `sample_interval`, default 10 seconds)
 - `set` — returns `Unimplemented`
 
-Authentication is handled by `LoginInterceptor` in `main.rs`, which checks `username` and `password` gRPC metadata headers on every request.
+Authentication is handled by `LoginInterceptor` in `main.rs`, which checks `username` and `password` gRPC metadata headers on every request. Credentials are optional (`-u`/`-p` must be given together); without them, all requests are accepted.
 
 TLS is optional: if `--tls-files-folder` is passed, it loads `server.pem` and `server.key` from that directory.
 

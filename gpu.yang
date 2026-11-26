@@ -10,6 +10,14 @@ module gpu {
   description
     "A minimal YANG model for GPU telemetry (Nvidia and AMD).";
 
+  revision "2026-11-26" {
+    description
+      "Align the model with the data tree actually served:
+       driver_version and count are top-level leaves, the gpus container
+       only holds the gpu list. Use underscores in all data node names
+       (driver_version, pci_address, pci_location, fan_speed).";
+  }
+
   revision "2026-05-04" {
     description
       "Add typedefs for memory-mib, percentage, pcie-generation, power-watts.
@@ -188,33 +196,33 @@ module gpu {
 
   // ── Data tree ────────────────────────────────────────────────────────────────
 
+  leaf driver_version {
+    type string;
+    config false;
+    description
+      "Version of the GPU driver. Not available on all platforms.";
+  }
+
+  leaf count {
+    type uint8;
+    mandatory true;
+    config false;
+    description
+      "Number of GPUs present.";
+  }
+
   container gpus {
     config false;
     description
       "Top-level container for all GPUs in the system.";
 
-    leaf driver-version {
-      type string;
-      config false;
-      description
-        "Version of the GPU driver. Not available on all platforms.";
-    }
-
-    leaf count {
-      type uint8;
-      mandatory true;
-      config false;
-      description
-        "Number of GPUs present.";
-    }
-
     list gpu {
-      key "pci-address";
+      key "pci_address";
       config false;
       description
         "An individual GPU device, keyed by its canonical PCI address.";
 
-      leaf pci-address {
+      leaf pci_address {
         type string;
         mandatory true;
         description
@@ -222,7 +230,7 @@ module gpu {
            (e.g. 0000:c4:00.0). Used as the list key.";
       }
 
-      container pci-location {
+      container pci_location {
         config false;
         description
           "Parsed numeric components of the PCI address. Allows querying
@@ -296,7 +304,7 @@ module gpu {
           "Current GPU temperature.";
       }
 
-      leaf fan-speed {
+      leaf fan_speed {
         type percentage;
         config false;
         description

@@ -16,9 +16,14 @@ use yang_model::gnmi::{ModelData, g_nmi_server::GNmiServer};
 use crate::{cli_args::CliArgs, gnmi_impl::GNmiImpl, gpus_overview::GpuSource};
 
 #[derive(Clone)]
-struct LoginInterceptor {
+struct Credentials {
   username: String,
   password: String,
+}
+
+#[derive(Clone)]
+struct LoginInterceptor {
+  credentials: Option<Credentials>,
 }
 
 fn on_to_str_error(err: ToStrError) -> Status {
@@ -28,6 +33,10 @@ fn on_to_str_error(err: ToStrError) -> Status {
 
 impl Interceptor for LoginInterceptor {
   fn call(&mut self, request: Request<()>) -> Result<Request<()>, Status> {
+    let Some(Credentials { username, password }) = &self.credentials else {
+      return Ok(request);
+    };
+
     let provided_username = request
       .metadata()
       .get("username")
@@ -42,7 +51,7 @@ impl Interceptor for LoginInterceptor {
       .to_str()
       .map_err(on_to_str_error)?;
 
-    if provided_username == self.username && provided_password == self.password {
+    if provided_username == username && provided_password == password {
       Ok(request)
     } else {
       warn!("Invalid login for user {provided_username}");
@@ -64,6 +73,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
   // Parse CLI arguments
   let CliArgs { username, password, tls_files_folder, port } = CliArgs::parse();
 
+  let credentials = match (username, password) {
+    (Some(username), Some(password)) => Some(Credentials { username, password }),
+    _ => {
+      warn!("No credentials configured, gNMI requests are not authenticated!");
+      None
+    }
+  };
+
   // Initialize NVML once for the lifetime of the server
   let gpu_source = std::sync::Arc::new(GpuSource::init()?);
 
@@ -71,13 +88,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
   let supported_models = vec![ModelData {
     name: "gpu_gnmi".to_string(),
     organization: "infosim.net".to_string(),
-    version: "2026-05-04".to_string(),
+    version: "2026-11-26".to_string(),
   }];
 
   // Create GNMI server with interceptor
   let service = GNmiServer::with_interceptor(
     GNmiImpl { supported_models, gpu_source },
-    LoginInterceptor { username, password },
+    LoginInterceptor { credentials },
   );
 
   // Configure server with or without TLS

@@ -28,10 +28,14 @@ cross build --target x86_64-unknown-linux-gnu --release
 
 ## Usage
 
-The server listens on port `57400` (the standard gNMI port) and requires `username`/`password`
-credentials, checked against the `username`/`password` gRPC metadata headers on every request.
+The server listens on port `57400` (the standard gNMI port). If `username`/`password` credentials are
+given, they are checked against the `username`/`password` gRPC metadata headers on every request;
+without them, every request is accepted (a warning is logged at startup).
 
 ```bash
+# run without authentication (plaintext gRPC)
+cargo run
+
 # run with credentials (plaintext gRPC)
 cargo run -- -u <username> -p <password>
 
@@ -45,8 +49,8 @@ cargo run --features fake -- -u <username> -p <password>
 
 | Flag | Description |
 |------|-------------|
-| `-u`, `--username` | Username required to authenticate gNMI requests. |
-| `-p`, `--password` | Password required to authenticate gNMI requests. |
+| `-u`, `--username` | Optional username required to authenticate gNMI requests. Must be given together with `--password`. |
+| `-p`, `--password` | Optional password required to authenticate gNMI requests. Must be given together with `--username`. |
 | `-t`, `--tls-files-folder` | Optional folder containing `server.pem`/`server.key`. If omitted, the server runs without TLS. |
 | `-P`, `--port` | Port to listen on. Defaults to `57400` (the standard gNMI port). |
 
