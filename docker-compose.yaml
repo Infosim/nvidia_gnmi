@@ -1,6 +1,6 @@
 services:
   gpu_gnmi_server:
-    image:          10.30.50.92:5000/gpu_gnmi_server:0.1.1
+    image:          harbor.infosim.net/research/gpu_gnmi_server:0.1.2
     container_name: ${USER}_gpu_gnmi
     command: [ "-u", "${GNMI_USERNAME}", "-p", "${GNMI_PASSWORD}" ]
     # command: [ "-u", "${GNMI_USERNAME}", "-p", "${GNMI_PASSWORD}", "-t", "/tls" ]

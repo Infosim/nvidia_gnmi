@@ -58,7 +58,7 @@ and writes the results to a JSON file.
 
 ## Deployment
 
-The server is deployed as a Docker container, published to a private registry at `10.30.50.92:5000`.
+The server is deployed as a Docker container, published to the Harbor project `harbor.infosim.net/research` (requires `docker login harbor.infosim.net`).
 
 ```bash
 # build and push a new image (reads version from gnmi_server/Cargo.toml)

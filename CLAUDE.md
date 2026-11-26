@@ -110,7 +110,7 @@ Whenever the data model changes (fields added/removed/changed in `gnmi_server/sr
 
 ## Releasing / publishing the Docker image
 
-The image is published to a private registry at `10.30.50.92:5000` and pulled from there for deployments (see `docker-compose.yaml`, which uses `image:` rather than `build:`).
+The image is published to the Harbor project `harbor.infosim.net/research` (requires `docker login harbor.infosim.net`) and pulled from there for deployments (see `docker-compose.yaml`, which uses `image:` rather than `build:`).
 
 When cutting a new release:
 
