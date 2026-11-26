@@ -2,8 +2,8 @@
 
 This guide assumes that
 
-* the GNMI service is already running on a gpu server with ip `<ip>` on port `57400` and you know the `<username>` and
-  `<password>`
+* the gNMI server is already running on a GPU server (see the [main README](../README.md)) with ip `<ip>` on port `57400`
+  (or the `GNMI_PORT` configured there) and you know the `<username>` and `<password>`
 * the StableNet Agent and Server are installed in the default locations (`/opt/stablenet/...`)
 * the StableNet Telemetry Module is installed in version 26 or greater
 
@@ -38,16 +38,12 @@ The response will contain a JSON object with the GPU list. Look for the `pci_add
 
 ```json
 {
-  "gpus": {
-    "driver_version": "570.133.07",
-    "count": 4,
-    "gpu": [
-      { "pci_address": "0000:21:00.0", "name": "NVIDIA RTX 4000 Ada Generation", ... },
-      { "pci_address": "0000:22:00.0", "name": "NVIDIA RTX 4000 Ada Generation", ... },
-      { "pci_address": "0000:c1:00.0", "name": "NVIDIA GeForce RTX 4090", ... },
-      { "pci_address": "0000:c2:00.0", "name": "NVIDIA GeForce RTX 4090", ... }
-    ]
-  }
+  "gpus": [
+    { "pci_address": "0000:21:00.0", "name": "NVIDIA RTX 4000 Ada Generation", ... },
+    { "pci_address": "0000:22:00.0", "name": "NVIDIA RTX 4000 Ada Generation", ... },
+    { "pci_address": "0000:c1:00.0", "name": "NVIDIA GeForce RTX 4090", ... },
+    { "pci_address": "0000:c2:00.0", "name": "NVIDIA GeForce RTX 4090", ... }
+  ]
 }
 ```
 
@@ -64,6 +60,7 @@ Adjust the `<device>` block and `<external>` elements to match the PCI addresses
 * The `ip` attribute identifies the GPU server.
 * The `telemetryuser`, `telemetrypassword`, `telemetryport`, and `telemetryoptions` attributes configure
   the gNMI connection (no separate device JSON file is needed in StableNet 26).
+  `telemetryport` must match the port the gNMI server is published on (default `57400`).
 * `auto="false"` prevents auto-creation of SNMP/ping measurements (the GPU server usually isn't a
   regular SNMP device).
 * Each `<external>` element creates one External Measurement.

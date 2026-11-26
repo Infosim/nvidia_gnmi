@@ -1,4 +1,4 @@
-FROM rust:bookworm AS builder
+FROM rust:trixie AS builder
 
 RUN apt-get update && apt-get install -y --no-install-recommends protobuf-compiler libprotobuf-dev && rm -rf /var/lib/apt/lists/*
 
@@ -21,7 +21,10 @@ COPY . .
 RUN touch yang_macros/src/lib.rs yang_model/src/lib.rs gnmi_server/src/main.rs \
     && cargo build --release
 
-FROM debian:bookworm-slim
+FROM debian:trixie-slim
+
+# pci.ids for AMD GPU names
+RUN apt-get update && apt-get install -y --no-install-recommends hwdata && rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /build/target/release/gpu_gnmi_server /usr/local/bin/gpu_gnmi_server
 

@@ -1,0 +1,14 @@
+services:
+  gpu_gnmi_server:
+    image:          harbor.infosim.net/research/gpu_gnmi_server:0.1.4
+    container_name: ${USER}_gpu_gnmi
+    # values are taken from .env; unset credentials = no authentication
+    environment:
+      - RUST_LOG=warn
+      - GNMI_USERNAME
+      - GNMI_PASSWORD
+      - GNMI_TLS_FOLDER
+    # TLS: uncomment and set GNMI_TLS_FOLDER=/tls in .env
+    # volumes:
+    #   - ./tls:/tls:ro
+    ports: [ "${GNMI_PORT:-57400}:57400" ]

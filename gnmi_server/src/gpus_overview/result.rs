@@ -7,6 +7,7 @@ pub enum GpuError {
   #[cfg(feature = "nvml")]
   NvmlError(NvmlError),
   IoError(std::io::Error),
+  NoGpuFound,
 }
 
 impl std::fmt::Display for GpuError {
@@ -15,6 +16,7 @@ impl std::fmt::Display for GpuError {
       #[cfg(feature = "nvml")]
       Self::NvmlError(err) => write!(f, "NVML error: {err}"),
       Self::IoError(err) => write!(f, "I/O error: {err}"),
+      Self::NoGpuFound => write!(f, "No supported GPU found (neither NVML nor AMD sysfs)"),
     }
   }
 }
@@ -25,6 +27,7 @@ impl std::error::Error for GpuError {
       #[cfg(feature = "nvml")]
       Self::NvmlError(err) => Some(err),
       Self::IoError(err) => Some(err),
+      Self::NoGpuFound => None,
     }
   }
 }

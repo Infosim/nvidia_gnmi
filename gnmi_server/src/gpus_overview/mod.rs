@@ -1,11 +1,13 @@
-#[cfg(feature = "fake")]
-mod faked;
 #[cfg(not(feature = "fake"))]
 mod amd_sysfs;
+#[cfg(feature = "fake")]
+mod faked;
 #[cfg(all(not(feature = "fake"), feature = "nvml"))]
 mod nvml;
 mod result;
 
+#[cfg(not(feature = "fake"))]
+use log::warn;
 #[cfg(all(not(feature = "fake"), feature = "nvml"))]
 use nvml_wrapper::Nvml;
 
@@ -20,16 +22,38 @@ pub struct GpuSource {
   #[cfg(not(feature = "fake"))]
   cards: Vec<amd_sysfs::AmdCard>,
   #[cfg(all(not(feature = "fake"), feature = "nvml"))]
-  nvml: Nvml,
+  nvml: Option<Nvml>,
 }
 
 impl GpuSource {
+  #[cfg(feature = "fake")]
+  pub fn init() -> Result<Self, GpuError> { Ok(Self {}) }
+
+  #[cfg(not(feature = "fake"))]
   pub fn init() -> Result<Self, GpuError> {
+    let cards = amd_sysfs::discover_cards()?;
+
+    #[cfg(feature = "nvml")]
+    let nvml = Nvml::init()
+      .inspect_err(|err| warn!("NVML not available, Nvidia GPUs are not monitored: {err}"))
+      .ok();
+
+    #[cfg(feature = "nvml")]
+    let nvidia_available = nvml.is_some();
+    #[cfg(not(feature = "nvml"))]
+    let nvidia_available = false;
+
+    if cards.is_empty() && !nvidia_available {
+      return Err(GpuError::NoGpuFound);
+    }
+    if cards.is_empty() {
+      warn!("No AMD GPUs found");
+    }
+
     Ok(Self {
-      #[cfg(not(feature = "fake"))]
-      cards: amd_sysfs::discover_cards()?,
-      #[cfg(all(not(feature = "fake"), feature = "nvml"))]
-      nvml: Nvml::init()?,
+      cards,
+      #[cfg(feature = "nvml")]
+      nvml,
     })
   }
 
@@ -38,10 +62,12 @@ impl GpuSource {
     return faked::get_gpus_overview();
 
     #[cfg(all(not(feature = "fake"), feature = "nvml"))]
-    return Ok(merge(
-      nvml::get_gpus_overview(&self.nvml)?,
-      amd_sysfs::get_gpus_overview(&self.cards)?,
-    ));
+    return match &self.nvml {
+      Some(nvml) => {
+        Ok(merge(nvml::get_gpus_overview(nvml)?, amd_sysfs::get_gpus_overview(&self.cards)?))
+      }
+      None => amd_sysfs::get_gpus_overview(&self.cards),
+    };
 
     #[cfg(all(not(feature = "fake"), not(feature = "nvml")))]
     return amd_sysfs::get_gpus_overview(&self.cards);

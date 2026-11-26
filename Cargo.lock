@@ -464,7 +464,7 @@ dependencies = [
 
 [[package]]
 name = "gpu_gnmi_server"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "clap",
  "env_logger",

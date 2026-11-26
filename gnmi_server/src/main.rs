@@ -81,7 +81,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
   };
 
-  // Initialize NVML once for the lifetime of the server
+  // Initialize GPU sources (NVML and/or AMD sysfs) once for the lifetime of the server
   let gpu_source = std::sync::Arc::new(GpuSource::init()?);
 
   // Define supported models
