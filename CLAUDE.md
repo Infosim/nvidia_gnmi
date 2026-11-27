@@ -99,7 +99,7 @@ TLS is optional: if `--tls-files-folder` is passed, it loads `server.pem` and `s
 1. Add field(s) to the appropriate struct in `gnmi_server/src/model.rs` as `YangLeaf<T>` (or `Option<YangLeaf<T>>` if not available on all hardware).
 2. Populate the field in `gnmi_server/src/gpus_overview/nvml.rs` using the `nvml-wrapper` API.
 3. Add fake values in `gnmi_server/src/gpus_overview/faked.rs` and the `sampled` module in `model.rs`.
-4. Update the YANG model `gpu.yang` and the StableNet external template if needed.
+4. Update the YANG model `gpu.yang` and the StableNet telemetry template (`stablenet_deployment/telemetry_template.json`: queries + outputs) if needed.
 
 ## Updating the YANG model / schema version
 

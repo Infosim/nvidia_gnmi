@@ -1,70 +1,224 @@
 {
-  "name": "GPU GNMI Monitoring",
-  "version": 2,
-  "lifecycle": "testing",
+  "name": "GPU gNMI Monitoring",
+  "displayName": "GPU",
+  "description": "GPU telemetry (Nvidia/AMD) via gNMI from the nvidia_gnmi server",
+  "version": 1,
+  "lifecycle": "production",
   "type": "telegraf",
-  "description": "Collects GPU telemetry via gNMI from the nvidia_gnmi server",
-  "target": "GPU Telemetry External",
-  "target-type": "default",
-  "vendor": "Nokia",
-  "os": [
-    {
-      "name": "Test OS",
-      "exact_version": "1.1.1"
-    }
-  ],
+  "kpiTemplate": "",
+  "vendor": "Generic",
   "sources": [
     {
       "name": "gpu-gnmi",
-      "element-key": "$['fields']['pci_address']",
-      "properties": [
-        {
-          "key": "origin",
-          "value": ""
-        },
-        {
-          "key": "path",
-          "value": "/gpus/gpu[pci_address=*]"
-        }
-      ]
+      "elementKey": [
+        "$['fields']['pci_address']"
+      ],
+      "properties": {
+        "path": "/gpus/gpu[pci_address=*]",
+        "origin": ""
+      },
+      "filters": {}
     }
   ],
-  "vendor-properties": [
-    {
-      "key": "measurement_interval",
-      "value": "30 sec"
-    }
-  ],
+  "templateProperties": {
+    "measurement_interval": "30 sec"
+  },
   "measurement": {
-    "key-device": "$REF:device:resolved",
-    "key-x": "$['fields']['pci_address']",
-    "key-y": "",
-    "key-z": "",
-    "measurement-name": "$['fields']['name']",
-    "group": "Telemetry|GPU",
+    "keyDevice": [
+      "$['tags']['source']"
+    ],
+    "keyX": [
+      "$['fields']['pci_address']"
+    ],
+    "keyY": [
+      ""
+    ],
+    "keyZ": [
+      ""
+    ],
+    "inputs": [],
+    "measurementName": [
+      "$['fields']['name']"
+    ],
+    "tagDefinitions": [
+      {
+        "tagCategory": "Measurement Category 0",
+        "value": "GPU"
+      }
+    ],
     "queries": [
-      { "query": "$['fields']['utilization']", "id": "util" },
-      { "query": "$['fields']['temperature']", "id": "temp" },
-      { "query": "$['fields']['fan_speed']", "id": "fan" },
-      { "query": "$['fields']['memory/used']", "id": "mem_used" },
-      { "query": "$['fields']['memory/free']", "id": "mem_free" },
-      { "query": "$['fields']['memory/reserved']", "id": "mem_reserved" },
-      { "query": "$['fields']['memory/utilization']", "id": "mem_util" },
-      { "query": "$['fields']['power/current_draw']", "id": "power_draw" },
-      { "query": "$['fields']['pcie_link/generation/current']", "id": "pcie_gen" },
-      { "query": "$['fields']['pcie_link/width/current']", "id": "pcie_width" }
+      {
+        "query": "$['fields']['utilization']",
+        "id": "util",
+        "type": "default"
+      },
+      {
+        "query": "$['fields']['temperature']",
+        "id": "temp",
+        "type": "default"
+      },
+      {
+        "query": "$['fields']['fan_speed']",
+        "id": "fan",
+        "type": "default"
+      },
+      {
+        "query": "$['fields']['memory/used']",
+        "id": "mem_used",
+        "type": "default"
+      },
+      {
+        "query": "$['fields']['memory/free']",
+        "id": "mem_free",
+        "type": "default"
+      },
+      {
+        "query": "$['fields']['memory/reserved']",
+        "id": "mem_reserved",
+        "type": "default"
+      },
+      {
+        "query": "$['fields']['memory/utilization']",
+        "id": "mem_util",
+        "type": "default"
+      },
+      {
+        "query": "$['fields']['power/current_draw']",
+        "id": "power_draw",
+        "type": "default"
+      },
+      {
+        "query": "$['fields']['pcie_link/generation/current']",
+        "id": "pcie_gen",
+        "type": "default"
+      },
+      {
+        "query": "$['fields']['pcie_link/width/current']",
+        "id": "pcie_width",
+        "type": "default"
+      }
     ],
     "outputs": [
-      { "id": 1,  "type": "absolute", "value": "util" },
-      { "id": 2,  "type": "absolute", "value": "temp" },
-      { "id": 3,  "type": "absolute", "value": "fan" },
-      { "id": 5,  "type": "absolute", "value": "mem_reserved" },
-      { "id": 6,  "type": "absolute", "value": "mem_used" },
-      { "id": 7,  "type": "absolute", "value": "mem_free" },
-      { "id": 8,  "type": "absolute", "value": "mem_util" },
-      { "id": 9,  "type": "absolute", "value": "power_draw" },
-      { "id": 11, "type": "absolute", "value": "pcie_gen" },
-      { "id": 13, "type": "absolute", "value": "pcie_width" }
+      {
+        "name": "GPU Utilization",
+        "description": "Current GPU compute utilization",
+        "unit": "%",
+        "monitor": {
+          "monitorRanges": [
+            {
+              "lower": 0.0,
+              "upper": 95.0
+            }
+          ],
+          "addDefault": true,
+          "monitorSeverity": 4000
+        },
+        "id": 1,
+        "type": "absolute",
+        "value": "util"
+      },
+      {
+        "name": "Temperature",
+        "description": "Current GPU temperature",
+        "unit": "C",
+        "monitor": {
+          "monitorRanges": [
+            {
+              "lower": 0.0,
+              "upper": 85.0
+            }
+          ],
+          "addDefault": true,
+          "monitorSeverity": 4000
+        },
+        "id": 2,
+        "type": "absolute",
+        "value": "temp"
+      },
+      {
+        "name": "Fan Speed",
+        "description": "Current fan speed (not available on fanless GPUs)",
+        "unit": "%",
+        "id": 3,
+        "type": "absolute",
+        "value": "fan"
+      },
+      {
+        "name": "Reserved Memory",
+        "description": "Reserved GPU memory (not available on all drivers)",
+        "unit": "MB",
+        "id": 5,
+        "type": "absolute",
+        "value": "mem_reserved"
+      },
+      {
+        "name": "Used Memory",
+        "description": "Used GPU memory",
+        "unit": "MB",
+        "id": 6,
+        "type": "absolute",
+        "value": "mem_used"
+      },
+      {
+        "name": "Free Memory",
+        "description": "Free GPU memory",
+        "unit": "MB",
+        "id": 7,
+        "type": "absolute",
+        "value": "mem_free"
+      },
+      {
+        "name": "Memory Utilization",
+        "description": "Current GPU memory utilization",
+        "unit": "%",
+        "monitor": {
+          "monitorRanges": [
+            {
+              "lower": 0.0,
+              "upper": 90.0
+            }
+          ],
+          "addDefault": true,
+          "monitorSeverity": 3000
+        },
+        "id": 8,
+        "type": "absolute",
+        "value": "mem_util"
+      },
+      {
+        "name": "Current Power Draw",
+        "description": "Current power draw",
+        "unit": "W",
+        "monitor": {
+          "monitorRanges": [
+            {
+              "lower": 0.0,
+              "upper": 120.0
+            }
+          ],
+          "addDefault": true,
+          "monitorSeverity": 3000
+        },
+        "id": 9,
+        "type": "absolute",
+        "value": "power_draw"
+      },
+      {
+        "name": "Current PCIE Gen",
+        "description": "Current negotiated PCIe link generation",
+        "unit": "#",
+        "id": 11,
+        "type": "absolute",
+        "value": "pcie_gen"
+      },
+      {
+        "name": "Current PCIE Link Width",
+        "description": "Current negotiated PCIe link width",
+        "unit": "#",
+        "id": 13,
+        "type": "absolute",
+        "value": "pcie_width"
+      }
     ]
   }
 }
