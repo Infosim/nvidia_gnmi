@@ -85,6 +85,8 @@ to match the PCI addresses from your gNMI query:
     * `name` must match the telemetry template (`GPU gNMI Monitoring`).
     * `keydevice` + `keyx` identify the measurement: the device IP and the PCI address. The `keyx` value must match
       the `pci_address` reported by the gNMI server.
+    * `keyy=""` and `keyz=""` must be set explicitly. Without them StableNet stores the literal text `null` in the
+      measurement key, which doesn't match the (empty) keys the Telemetry Module sends, so no data arrives.
     * `entryname` must be unique per GPU (we use the PCI address). It is appended to the measurement name; without
       it all elements produce the same measurement name and overwrite each other, leaving only one measurement.
 
@@ -110,5 +112,4 @@ Once the Job has run the GPU server is imported into StableNet with one measurem
 Module starts collecting the data. If the Telemetry Module wasn't active during the discovery, activate it and run
 the Discovery Job again.
 
-Measurement values are stored in the measurement interval (15 minutes by default), so the measurements
-show `No Data` until the first interval has passed.
+The first values should show up in the measurements after a minute or two.

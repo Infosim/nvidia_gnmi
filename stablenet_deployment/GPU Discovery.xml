@@ -12,8 +12,8 @@
     <discoverymodules>
       <module modulekey="telemetry"/>
     </discoverymodules>
-    <telemetry name="GPU gNMI Monitoring" keydevice="$REF:device:ip$" keyx="0000:01:00.0" entryname="0000:01:00.0"/>
-    <telemetry name="GPU gNMI Monitoring" keydevice="$REF:device:ip$" keyx="0000:c1:00.0" entryname="0000:c1:00.0"/>
-    <telemetry name="GPU gNMI Monitoring" keydevice="$REF:device:ip$" keyx="0000:e1:00.0" entryname="0000:e1:00.0"/>
+    <telemetry name="GPU gNMI Monitoring" keydevice="$REF:device:ip$" keyx="0000:01:00.0" keyy="" keyz="" entryname="0000:01:00.0"/>
+    <telemetry name="GPU gNMI Monitoring" keydevice="$REF:device:ip$" keyx="0000:c1:00.0" keyy="" keyz="" entryname="0000:c1:00.0"/>
+    <telemetry name="GPU gNMI Monitoring" keydevice="$REF:device:ip$" keyx="0000:e1:00.0" keyy="" keyz="" entryname="0000:e1:00.0"/>
   </device>
 </discover>
