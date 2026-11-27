@@ -126,8 +126,8 @@ gnmic -a <ip>:57400 -u <username> -p <password> --tls-ca <ca.pem> get --path /co
 gnmic -a <ip>:57400 -u <username> -p <password> --skip-verify get --path /count
 ```
 
-StableNet must then connect with TLS as well (`telemetrysecurity` on the device in the discovery template, see the
-[StableNet integration](./stablenet_deployment/README.md); not tested yet).
+StableNet must then connect with TLS as well (see [TLS](./stablenet_deployment/README.md#tls) in the StableNet
+integration).
 
 ### Updating
 

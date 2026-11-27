@@ -74,7 +74,8 @@ to match the PCI addresses from your gNMI query:
 * The `telemetryuser`, `telemetrypassword`, `telemetryport`, `telemetrysecurity`, and `telemetryproperties`
   attributes configure the gNMI connection.
     * `telemetryport` must match the port the gNMI server is published on (default `57400`).
-    * `telemetrysecurity="plain"` is required if the gNMI server runs without TLS (StableNet defaults to TLS).
+    * `telemetrysecurity="plain"` documents that the gNMI server runs without TLS (StableNet defaults to TLS). The
+      Telemetry Module itself ignores this attribute; TLS is configured via `telemetryproperties` (see [TLS](#tls)).
     * `telemetryproperties="encoding=json"` selects the gNMI encoding the server supports.
     * If the gNMI server runs without credentials, leave out `telemetryuser` and `telemetrypassword`.
 * `auto="false"` prevents auto-creation of SNMP/ping measurements (the GPU server usually isn't a
@@ -113,3 +114,28 @@ Module starts collecting the data. If the Telemetry Module wasn't active during 
 the Discovery Job again.
 
 The first values should show up in the measurements after a minute or two.
+
+After each run of the Discovery Job, the Telemetry Module may subscribe to the paths of other `Generic` telemetry
+templates (e.g. Openconfig) for a few minutes until its configuration is updated. The gNMI server rejects them; this
+is harmless and only shows up as errors in the logs.
+
+## TLS
+
+If the gNMI server runs with TLS (see the [main README](../README.md#tls)), configure the connection via
+`telemetryproperties`. The Telemetry Module ignores `telemetrysecurity`, so set the Telegraf TLS options directly:
+
+```xml
+<device ip="<ip>" auto="false" discover="true"
+    telemetryuser="<username>" telemetrypassword="<password>"
+    telemetryport="57400" telemetrysecurity="secure"
+    telemetryproperties="encoding=json,tls_enable=true,tls_ca=/etc/ssl/certs/ca-certificates.crt,tls_server_name=<dns-name>">
+```
+
+* `tls_enable=true` enables TLS.
+* `tls_ca` is required for certificate verification, even if the certificate is issued by a publicly trusted CA.
+  It is a path on the StableNet Agent; the system CA bundle (e.g. `/etc/ssl/certs/ca-certificates.crt`) works for
+  publicly trusted certificates, otherwise use the file of your own CA.
+* `tls_server_name` is the DNS name in the server certificate. It is needed because the agent connects to the device
+  IP, which usually isn't contained in the certificate.
+* For a self-signed certificate, use `tls_enable=true,insecure_skip_verify=true` instead of `tls_ca` and
+  `tls_server_name` (no verification; not tested).
